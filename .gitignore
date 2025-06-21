@@ -1,0 +1,8 @@
+*
+!.gitignore
+!Makefile
+!build.sh
+!gra-project-04.pdf
+!Readme.md
+!src/
+!include/
