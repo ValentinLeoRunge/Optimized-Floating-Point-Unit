@@ -3,10 +3,10 @@
 # ---------------------------------------
 
 # entry point for the program and target name
-MAIN := main.c
+MAIN := src/main.c
 
-# main hpp file for floating_point_unit
-ASSIGNMENT := floating_point_unit.hpp
+# main hpp file
+ASSIGNMENT := include/simulation.hpp
 
 # target name, given by assignment specification
 TARGET := project

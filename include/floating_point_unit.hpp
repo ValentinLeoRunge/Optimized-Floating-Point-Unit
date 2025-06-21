@@ -1,5 +1,5 @@
-#ifndef TRACEFILE_HPP
-#define TRACEFILE_HPP
+#ifndef FLOATING_POINT_UNIT_HPP
+#define FLOATING_POINT_UNIT_HPP 
 
 #include <systemc>
 using namespace sc_core;
