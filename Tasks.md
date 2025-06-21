@@ -1,3 +1,3 @@
-1) Rahmenprogramm framework
-2) Rahmenprogramm flags
-3) Eingabedatei in request structs lesen
+1) Rahmenprogramm framework - Kai
+2) Rahmenprogramm flags - Valentin
+3) Eingabedatei in request structs lesen - Takeru
