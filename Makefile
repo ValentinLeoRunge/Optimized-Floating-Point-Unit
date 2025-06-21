@@ -2,11 +2,14 @@
 # CONFIGURATION BEGIN, structure copied from IO counter exercise
 # ---------------------------------------
 
-# entry point for the program and target name
+# main c entry file
 MAIN := src/main.c
 
-# main hpp file
-ASSIGNMENT := include/simulation.hpp
+# C++ course files
+CPPSRCS := src/simulation.cpp
+
+# Header files
+HEADERS := include/simulation.hpp include/floating_point_unit.hpp
 
 # target name, given by assignment specification
 TARGET := project
@@ -14,7 +17,7 @@ TARGET := project
 # Path to your systemc installation
 SCPATH = $(SYSTEMC_HOME)
 
-# Additional flags for the compiler
+# Compiler and flags
 CXXFLAGS := -std=c++14  -I$(SCPATH)/include -L$(SCPATH)/lib -lsystemc -lm -Wall -Wextra
 
 # ---------------------------------------
@@ -37,22 +40,17 @@ endif
 
 
 # Default to release build for both app and library
-all: debug
-
-# Debug build
-debug: CXXFLAGS += -g
-debug: $(TARGET)
+all: $(TARGET)
 
 # Release build
-release: CXXFLAGS += -O2
-release: $(TARGET)
+$(TARGET): CXXFLAGS += -O2
 
-# recipe for building the program
-$(TARGET): $(MAIN) $(ASSIGNMENT)
-	$(CXX) $(LDFLAGS) -o $@ $(MAIN) $(CXXFLAGS)
+# recipe for building the program, not sure if $(LDFLAGS) is needed
+$(TARGET): $(MAIN) $(CPPSRCS) $(HEADERS)
+	$(CXX) -o $@ $(MAIN) $(CPPSRCS) $(CXXFLAGS)
 
 # clean up
 clean:
 	rm -f $(TARGET)
 
-.PHONY: all debug release cleaninclude <errno.h>
+.PHONY: all clean
