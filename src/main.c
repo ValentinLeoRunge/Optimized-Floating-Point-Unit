@@ -16,17 +16,17 @@ const char* help_msg =
     "Positional arguments:\n"
     "    <file>                      Path to the input file"
     "Module Configuration Options:\n"
-    "    --size-exponent             Number of bits for exponent\n"
-    "    --size-mantissa             Number of bits for mantissa\n"
-    "    --round-mode                Desired rounding mode\n"
+    "    --size-exponent             Number of bits for exponent    (standard = 8)\n"
+    "    --size-mantissa             Number of bits for mantissa    (standard = 23)\n"
+    "    --round-mode                Desired rounding mode          (standard = 0)\n"
     "                                0 = Round to nearest, ties to even\n"
     "                                1 = Round to nearest, ties away from zero\n"
     "                                2 = Round toward zero\n"
     "                                3 = Round toward +INF\n"
     "                                4 = Round toward -INF\n"
     "Workflow Options:\n"
-    "    --cycles                    Number of cycles to simulate\n"
-    "    --tf                        Path to create a trace file\n"
+    "    --cycles                    Number of cycles to simulate   (standard = 1000)\n"
+    "    --tf                        Path to create a trace file    (standard -> create none)\n"
     "    --h                         Show help message and exit\n";
 
 void print_usage(const char* progname){
@@ -72,16 +72,12 @@ int convert_uint32_t(char* c, uint32_t* i) {
 
 int main(int argc, char *argv[])
 {
-    //für jede option testen ob eingabe gültig: sonst fehlermeldung -> exit
-
-    //1.Teste ob das Programm erfolgreich gerufen wurde
     const char* progname = argv[0];
     if (argc == 1) {
         print_usage(progname);
         return EXIT_FAILURE;
     }
 
-    //2.Sammle die Argumente
     int opt;
     int option_index = 0;
 
@@ -145,5 +141,15 @@ int main(int argc, char *argv[])
         }
     }
 
-    return 0;
+    if (optind == argc) {
+        printf("%s: Missing positional argument: '<file>'\n", progname);
+        print_usage(progname);
+        return EXIT_FAILURE;
+    }
+
+    const char* file_path = argv[optind];
+
+
+
+    return EXIT_SUCCESS;
 }
