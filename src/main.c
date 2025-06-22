@@ -148,8 +148,7 @@ int main(int argc, char *argv[])
     }
 
     const char* file_path = argv[optind];
-
-
+    //hier weitermachen -> input file auslesen
 
     return EXIT_SUCCESS;
 }
