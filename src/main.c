@@ -27,7 +27,7 @@ const char* help_msg =
     "Workflow Options:\n"
     "    --cycles                    Number of cycles to simulate\n"
     "    --tf                        Path to create a trace file\n"
-    "    --h                         Show help message and exit\n"; //muss ich --help explizit implementieren?
+    "    --h                         Show help message and exit\n";
 
 void print_usage(const char* progname){
     fprintf(stderr, usage_msg, progname, progname, progname);
@@ -38,20 +38,41 @@ void print_help(const char* progname){
     printf("\n%s", help_msg);
 }
 
+int convert_uint8_t(char* c, uint8_t* i) {
+    errno = 0;
+    char* endptr;
+
+    *i = strtoul(c, &endptr, 10);
+
+    if (endptr == c || *endptr != '\0') {
+        fprintf(stderr, "Invalid number: %s could not be converted to uint8_t\n", c);
+        return 1;
+    } else if (errno == ERANGE) {
+        fprintf(stderr, "Invalid number: %s over- or underflows long\n", c);
+        return 1;
+    }
+    return 0;
+}
+
+int convert_uint32_t(char* c, uint32_t* i) {
+    errno = 0;
+    char* endptr;
+
+    *i = strtoul(c, &endptr, 10);
+
+    if (endptr == c || *endptr != '\0') {
+        fprintf(stderr, "Invalid number: %s could not be converted to uint32_t\n", c);
+        return 1;
+    } else if (errno == ERANGE) {
+        fprintf(stderr, "Invalid number: %s over- or underflows long\n", c);
+        return 1;
+    }
+    return 0;
+}
+
 int main(int argc, char *argv[])
 {
-    //Rahmenprogramm flags
-    //CLI operationen einlesen und modul entsprechend konfigurieren
-        //sinnvolle standartwerte
-    //zusätzlich CLI Parameter
-        //--cycles uint32_t
-        //--tf string
-        //<file> string
-        //--help flag
-
     //für jede option testen ob eingabe gültig: sonst fehlermeldung -> exit
-
-    //!getopt long zum einlesen
 
     //1.Teste ob das Programm erfolgreich gerufen wurde
     const char* progname = argv[0];
@@ -86,22 +107,31 @@ int main(int argc, char *argv[])
                 //aufpassen mit casting!
 
                 case 0: //size-exponent
-                    size_exponent = optarg;
+                    if (convert_uint8_t(optarg, &size_exponent) != 0) {
+                        return EXIT_FAILURE;
+                    }
                     break;
                 case 1: //size-mantissa
-                    size_mantissa = optarg;
+                    if (convert_uint8_t(optarg, &size_mantissa) != 0) {
+                        return EXIT_FAILURE;
+                    }
                     break;
                 case 2: //round-mode
-                    round_mode = optarg;
+                    if (convert_uint8_t(optarg, &round_mode) != 0) {
+                        return EXIT_FAILURE;
+                    }
                     break;
                 case 3: //cycles
-                    cycles = optarg;
+                    if (convert_uint32_t(optarg, &cycles) != 0) {
+                        return EXIT_FAILURE;
+                    }
                     break;
                 case 4: //tf
                     tf = optarg;
                     break;
                 case 5: //help
-                    break;
+                    print_help(progname);
+                    return EXIT_SUCCESS;
                 default:
                     print_usage(progname);
                     return EXIT_FAILURE;
