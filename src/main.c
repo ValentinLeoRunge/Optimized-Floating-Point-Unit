@@ -3,9 +3,13 @@
 #include <stdlib.h>
 #include <errno.h>
 
-//own includes
+//own includes kai?
 #include <getopt.h>
 #include <stdint.h>
+
+//own includes takeru
+#include <string.h>
+#include <ctype.h>
 
 // extern function inclusion;
 
@@ -69,6 +73,75 @@ int convert_uint32_t(char* c, uint32_t* i) {
     }
     return 0;
 }
+
+uint32_t get_operand(const char* str){
+    if(str == NULL || strlen(str)== 0){ //emtpy?
+        return 0;
+    }
+
+    //problem: how do i check whether string is not e.g. "abc"?
+    //idea: strtoul() will give me the next char after the processed num, which woudl for example be 'a' in example case
+    char* next;
+
+    if(strchr(str, '.')){ //float?
+
+
+        float val = strof(str, &next);
+
+        if(next == str || *next != '\0'){
+            fprintf(stderr, "invalid floating point value -Takeru\n");
+            exit(1);
+        }
+        uint32_t res;
+        memcpy(&res, &val, sizeof(uint32_t));
+        return res;
+    }
+
+    //hex?
+    if (strncmp(str, "0x", 2)== 0 || strncmp(str, "0X", 2) == 0){
+
+       unsigned long val =  strtoul(str, &next, 16);
+
+       if(next == str || *next != '\0'){
+        fprintf(stderr, "invalid hex value in operand -Takeru\n");
+        exit(1);
+       }
+       if(val > UINT32_MAX){
+        fprintf(stderr, "hex operand ist too large -Takeru\n");
+        exit(1);
+       }
+
+       return (uint32_t) val;
+    }
+
+    //dezimal
+    unsigned long tmp = strtoul(str, &next, 10);
+    if(next == str || *next != '\0');{
+        fprintf(stderr, "Decimal value is too large -Takeru\n");
+        exit(1);
+    }
+    
+    if(tmp > UINT32_MAX){
+        fprintf(stderr, "one operand is too large -Takeru\n");
+        exit(1);
+    }
+
+
+    return (uint32_t) tmp;
+}
+
+struct Request {
+    uint32_t r1, r2, r3, ro;
+    uint8_t op;
+};
+
+struct Result {
+    uint32_t cycles, signs, overflows, underflows, inexacts, nans;
+};
+
+
+
+
 
 int main(int argc, char *argv[])
 {
@@ -149,6 +222,110 @@ int main(int argc, char *argv[])
 
     const char* file_path = argv[optind];
     //hier weitermachen -> input file auslesen
+
+    //basic idea:
+    //array of request structs
+
+    //read the file given through file_path line by line, skip the first as it is the header
+    //probably best to use strtok
+    //parse op, r1, r2, r3
+
+    //if line has: not enough values, values are not valid, file cannot be read, op-code is invalid or value > 32bit -> abort, throw fprintf(stderr, "") + exit(1)
+
+    //else match values with request struct, store in array, move to next line 
+
+    FILE* input = fopen(file_path, "r");
+    if(!input) {
+        fprintf(stderr, "file could not be opened -Takeru\n");
+        return 1;
+    }
+
+    uint32_t count = 0; //#valid requests
+    char buffer[256];
+    struct Request requests[128];
+
+    
+
+    int line = 0;
+
+
+    
+    if(!fgets(buffer, sizeof(buffer), input)){
+        fprintf(stderr, "file is empty (header) -Takeru\n");
+        fclose(input);
+        return 1;
+    } //skip headr + check for error
+
+
+
+    while(fgets(buffer, sizeof(buffer), input)){
+        line++;
+
+        if(count >= 128) {
+            fprintf(stderr, "Limit of requests reached -Takeru");
+            fclose(input);
+            return 1;
+        }
+        
+        int empty = 1; //skip if empty
+        for( char* p = buffer; *p != '\0'; p++){
+            if(*p != ' ' && *p != '\n' && *p != '\t'){
+                empty = 0;
+                break;
+            }
+        }
+        if (empty) continue;
+
+        char* parameter = strtok(buffer, ","); //parameter refers to either op, r1,r2,r3
+        char* parameters[4] = {NULL, NULL, NULL, NULL}; 
+        int counter = 0;
+        while(parameter != NULL && counter < 4) {//splitting the line into an array of parameters,
+            parameters[counter] = parameter;
+            parameter = strtok(NULL, ",");
+            counter ++;
+ 
+        }
+
+        if(counter < 3 || !parameters[0] || !parameters[1] || !parameters[2]) {
+            fprintf(stderr, "Parameters op, rs1, rs2 must not be empty, line: %d -Takeru\n", line );
+            fclose(input);
+            return 1;
+        }
+
+        uint8_t op = (uint8_t) get_operand(parameters[0]);
+
+        if(op == 15 && (!parameters[3] || strlen(parameters[3]) == 0)){
+            fprintf(stderr, "FMA needs 3 operands. line: %d" , line);
+            fclose(input);
+            return 1;
+        }
+
+        requests[count].op = op;
+        requests[count].r1 = get_operand(parameters[1]);
+        requests[count].r2 = get_operand(parameters[2]);
+        
+        if(parameters[3]) {
+            requests[count].r3 = get_operand(parameters[3]);
+        
+        } else {
+            requests[count].r3 = 0;
+        }
+
+        requests[count].ro = 0;
+
+        count++;
+    }
+
+
+
+
+
+
+
+
+
+
+    //start simulation -> continue here
 
     return EXIT_SUCCESS;
 }
