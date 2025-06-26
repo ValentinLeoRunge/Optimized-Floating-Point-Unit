@@ -7,6 +7,7 @@
 #include <getopt.h>
 #include <stdint.h>
 #include "../include/simulation.hpp"
+#include <systemc.h>
 
 //own includes takeru
 #include <string.h>
@@ -144,7 +145,7 @@ uint32_t get_operand(const char* str){
 
 
 
-int main(int argc, char *argv[])
+int sc_main(int argc, char *argv[])
 {
     const char* progname = argv[0];
     if (argc == 1) {
