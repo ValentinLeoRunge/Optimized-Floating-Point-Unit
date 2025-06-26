@@ -6,6 +6,7 @@
 //own includes kai?
 #include <getopt.h>
 #include <stdint.h>
+#include "../include/simulation.hpp"
 
 //own includes takeru
 #include <string.h>
@@ -86,7 +87,7 @@ uint32_t get_operand(const char* str){
     if(strchr(str, '.')){ //float?
 
 
-        float val = strof(str, &next);
+        float val = strtof(str, &next);
 
         if(next == str || *next != '\0'){
             fprintf(stderr, "invalid floating point value -Takeru\n");
@@ -130,14 +131,14 @@ uint32_t get_operand(const char* str){
     return (uint32_t) tmp;
 }
 
-struct Request {
-    uint32_t r1, r2, r3, ro;
-    uint8_t op;
-};
+// struct Request {
+//     uint32_t r1, r2, r3, ro;
+//     uint8_t op;
+// };
 
-struct Result {
-    uint32_t cycles, signs, overflows, underflows, inexacts, nans;
-};
+// struct Result {
+//     uint32_t cycles, signs, overflows, underflows, inexacts, nans;
+// };
 
 
 
