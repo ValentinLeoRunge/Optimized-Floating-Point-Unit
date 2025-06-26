@@ -207,7 +207,7 @@ int main(int argc, char *argv[])
                     return EXIT_FAILURE;
             }
         } else if (opt == 'h') {
-            print_usage(progname);
+            print_help(progname);
             return EXIT_SUCCESS;
         } else {
             print_usage(progname);
