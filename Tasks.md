@@ -2,9 +2,25 @@
 2) Rahmenprogramm flags - Valentin
     - Fehler: help flag gibt keine help message aus
 3) Eingabedatei in request structs lesen - Takeru
-4) Bisherige HPPs für tiny riscv cpu einbinden
-5) CU erweitern für floating point ops
-6) floating point unit hpp erstellen (muss noch aufgebrochen werden auf submodule) 
+
+-- ABOVE TASKS HAVE BEEN COMPLETED --
+
+4) Bisherige HPPs für tiny riscv cpu einbinden - Kai
+5) CU erweitern für floating point ops - Kai
+6) struct für floating point darstellung - Valentin
+7) floating point unit, 4 vorgegebene moethoden implementieren - Takeru 
+8) FPU Untermodul Basic Ops (Add, Sub, Mul) - Kai
+9) FPU Untermodul MinMax - Takeru
+10) FPU Untermodul FMA - Valentin
+
+-- ABOVE TASKS HAVE BEEN DELEGATED -- 
+
+11) Untermodule einbinden in FPU
+12) run_simulation() Methode vervollstaendigen
+13) Literatur Recherche
+14) Artikel schreiben 
+15) Slides erstellen
+
 
 Bis zur Abgabe:
 -Fehlermeldungen korrigieren, aktuell für testzwecke markiert zu welchem Teil sie gehören -Takeru
