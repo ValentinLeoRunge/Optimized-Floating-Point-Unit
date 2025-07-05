@@ -3,17 +3,18 @@
 #include <stdlib.h>
 #include <errno.h>
 
-//own includes kai?
+// own includes Kai
 #include <getopt.h>
 #include <stdint.h>
 #include "../include/simulation.hpp"
 #include <systemc.h>
 
-//own includes takeru
+// own includes Takeru
 #include <string.h>
 #include <ctype.h>
 
-// extern function inclusion;
+// c++ function from simulation.cpp
+extern struct Result run_simulation(uint32_t cylces, const char *tracefile, uint8_t sizeExponent, uint8_t sizeMantissa, uint8_t roundMode, uint32_t numRequests, struct Request *requests)
 
 const char* usage_msg =
     "Usage: %s [options] <file>      Execute Floating-Point Calculations\n"
@@ -131,19 +132,6 @@ uint32_t get_operand(const char* str){
 
     return (uint32_t) tmp;
 }
-
-// struct Request {
-//     uint32_t r1, r2, r3, ro;
-//     uint8_t op;
-// };
-
-// struct Result {
-//     uint32_t cycles, signs, overflows, underflows, inexacts, nans;
-// };
-
-
-
-
 
 int sc_main(int argc, char *argv[])
 {

@@ -5,9 +5,11 @@
 
 -- ABOVE TASKS HAVE BEEN COMPLETED --
 
-4) Bisherige HPPs für tiny riscv cpu einbinden - Kai
-5) CU erweitern für floating point ops - Kai
-6) struct für floating point darstellung - Valentin
+DELAYED:    4) Bisherige HPPs für tiny riscv cpu einbinden - Kai 
+            5) CU erweitern für floating point ops - Kai
+    -> Note: these require an addition to the instruction format, as well as converting the project input data into a tinyRISCV instruction format. For this reason, these tasks have been changed to optional, end of project tasks.
+
+6) floating point darstellung umwalden in 32 bit register - Valentin und Kai
 7) floating point unit, 4 vorgegebene moethoden implementieren - Takeru 
 8) FPU Untermodul Basic Ops (Add, Sub, Mul) - Kai
 9) FPU Untermodul MinMax - Takeru
