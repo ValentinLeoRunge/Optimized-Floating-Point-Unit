@@ -12,9 +12,10 @@
 // own includes Takeru
 #include <string.h>
 #include <ctype.h>
+#include <math.h>
 
 // c++ function from simulation.cpp
-extern struct Result run_simulation(uint32_t cylces, const char *tracefile, uint8_t sizeExponent, uint8_t sizeMantissa, uint8_t roundMode, uint32_t numRequests, struct Request *requests)
+extern struct Result run_simulation(uint32_t cylces, const char *tracefile, uint8_t sizeExponent, uint8_t sizeMantissa, uint8_t roundMode, uint32_t numRequests, struct Request *requests);
 
 const char* usage_msg =
     "Usage: %s [options] <file>      Execute Floating-Point Calculations\n"
@@ -132,6 +133,88 @@ uint32_t get_operand(const char* str){
 
     return (uint32_t) tmp;
 }
+
+//TODO: Convert Input Values
+
+
+uint32_t int_to_32_bit_register(uint8_t size_exponent, uint8_t size_mantissa, int32_t value) {
+    if (size_exponent + size_mantissa + 1 != 32){
+        fprintf(stderr, "Error: Sign Bit (%d) + Exponent Bits (%d) + Mantissa Bits (%d) is not equal to 32Bits.\n", 1, size_exponent, size_mantissa);
+        exit(1);
+    }
+
+    //erstelle das result
+    uint32_t result = 0;
+    if (value < 0){
+        //Negatives Vorzeichen
+        result = 1 << 31;
+        value = -value;
+    }  //else Positives Vorzeichen: ist schon 0
+
+    //Exponent
+    int32_t mantissa = value;
+    int exponent = 31;
+    while ((mantissa & 0x80000000) != 0x80000000) {
+        mantissa <<= 1;
+        exponent--;
+    }
+
+    int mantissa_length = exponent;
+
+    mantissa <<= 1;
+    mantissa >>= (31-exponent);
+
+    //Bias
+    uint32_t bias = 1;
+    bias <<= size_exponent-1;
+    bias -= 1;
+    exponent += bias;
+
+    int maxExponent = (1 << size_exponent) - 1;
+    if (exponent > maxExponent) {
+        fprintf(stderr, "Exponent does not fit");
+        exit(1);
+    }
+
+    int maxMantissa = (1<< size_mantissa) - 1;
+    if (mantissa > maxMantissa) {
+        fprintf(stderr, "Mantissa does not fit");
+        exit(1);
+    }
+
+    exponent <<= size_mantissa;
+    result |= exponent;
+    mantissa <<= (30-size_exponent)-mantissa_length;
+    result |= mantissa;
+
+    return result;
+}
+
+uint32_t float_to_32_bit_register(uint8_t size_exponent, uint8_t size_mantissa, float value) {
+    if (size_exponent + size_mantissa + 1 != 32){
+        fprintf(stderr, "Error: Sign Bit (%d) + Exponent Bits (%d) + Mantissa Bits (%d) is not equal to 32Bits.\n", 1, size_exponent, size_mantissa);
+        exit(1);
+    }
+
+    //erstelle das result
+    uint32_t result = 0;
+    if (value < 0.0f){
+        //Negatives Vorzeichen
+        result = 1 << 31;
+    }  //else Positives Vorzeichen: ist schon 0
+
+    //füge den rest hinzu
+
+    return result;
+    }
+
+
+
+
+
+
+
+
 
 int sc_main(int argc, char *argv[])
 {
@@ -305,14 +388,6 @@ int sc_main(int argc, char *argv[])
 
         count++;
     }
-
-
-
-
-
-
-
-
 
 
     //start simulation -> continue here
