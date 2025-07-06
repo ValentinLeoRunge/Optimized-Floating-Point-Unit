@@ -155,6 +155,7 @@ uint32_t integer_to_32_bit_register(uint8_t size_exponent, uint8_t size_mantissa
 // Helper function to convert floats to 32 bit numbers in IEEE 754 standard.
 uint32_t float_to_32_bit_register(uint8_t size_exponent, uint8_t size_mantissa, float value)
 {
+    //IDEA: Float is already in IEEE754 standard but with 1 sign bit, 8 exponent bits, 23 mantissa bits -> change accoring dot size_exponent and size_mantissa
     if (size_exponent + size_mantissa + 1 != 32)
     {
         fprintf(stderr, "Error: Sign Bit (%d) + Exponent Bits (%d) + Mantissa Bits (%d) is not equal to 32Bits.\n", 1, size_exponent, size_mantissa);
@@ -246,6 +247,9 @@ uint32_t get_operand(const char *str, uint8_t size_exponent, uint8_t size_mantis
 
 int sc_main(int argc, char *argv[])
 {
+    float f = 2.0f;
+    printf("%d", f);
+
     const char *progname = argv[0];
     if (argc == 1)
     {
