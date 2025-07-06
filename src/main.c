@@ -134,9 +134,6 @@ uint32_t get_operand(const char* str){
     return (uint32_t) tmp;
 }
 
-//TODO: Convert Input Values
-
-
 uint32_t int_to_32_bit_register(uint8_t size_exponent, uint8_t size_mantissa, int32_t value) {
     if (size_exponent + size_mantissa + 1 != 32){
         fprintf(stderr, "Error: Sign Bit (%d) + Exponent Bits (%d) + Mantissa Bits (%d) is not equal to 32Bits.\n", 1, size_exponent, size_mantissa);
