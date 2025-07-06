@@ -89,6 +89,91 @@ int convert_uint32_t(char *c, uint32_t *i)
     return 0;
 }
 
+// Helper function to convert integers to 32 bit numbers in IEEE 754 standard.
+uint32_t integer_to_32_bit_register(uint8_t size_exponent, uint8_t size_mantissa, int32_t value)
+{
+    // Validate total bit count
+    if (size_exponent + size_mantissa + 1 != 32)
+    {
+        fprintf(stderr, "Error: Sign Bit (%d) + Exponent Bits (%d) + Mantissa Bits (%d) is not equal to 32Bits.\n", 1, size_exponent, size_mantissa);
+        exit(EXIT_FAILURE);
+    }
+
+    uint32_t result = 0;
+
+    // Set sign bit only if number is negative
+    if (value < 0)
+    {
+        result = 1 << 31;
+        value = -value;
+    }
+
+    // Normalize value to extract exponent and mantissa
+    int32_t mantissa = value;
+    int exponent = 31;
+    while ((mantissa & 0x80000000) != 0x80000000)
+    {
+        mantissa <<= 1;
+        exponent--;
+    }
+
+    int mantissa_length = exponent;
+
+    // Align mantissa to correct position
+    mantissa <<= 1;
+    mantissa >>= (31 - exponent);
+
+    // Calculate bias and apply it to exponent
+    uint32_t bias = (1 << (size_exponent - 1)) - 1;
+    exponent += bias;
+
+    // Bounds check for exponent and mantissa
+    int max_exponent = (1 << size_exponent) - 1;
+    if (exponent > max_exponent)
+    {
+        fprintf(stderr, "Exponent does not fit in %d bits.\n", size_exponent);
+        exit(EXIT_FAILURE);
+    }
+
+    int max_mantissa = (1 << size_mantissa) - 1;
+    if (mantissa > max_mantissa)
+    {
+        fprintf(stderr, "Mantissa does not fit in %d bits.\n", size_mantissa);
+        exit(EXIT_FAILURE);
+    }
+
+    // Shift exponent into position and add to result
+    result |= (exponent << size_mantissa);
+
+    // Shift mantissa into position and add to result
+    mantissa <<= (30 - size_exponent) - mantissa_length;
+    result |= mantissa;
+
+    return result;
+}
+
+// Helper function to convert floats to 32 bit numbers in IEEE 754 standard.
+uint32_t float_to_32_bit_register(uint8_t size_exponent, uint8_t size_mantissa, float value)
+{
+    if (size_exponent + size_mantissa + 1 != 32)
+    {
+        fprintf(stderr, "Error: Sign Bit (%d) + Exponent Bits (%d) + Mantissa Bits (%d) is not equal to 32Bits.\n", 1, size_exponent, size_mantissa);
+        exit(1);
+    }
+
+    // erstelle das result
+    uint32_t result = 0;
+    if (value < 0.0f)
+    {
+        // Negatives Vorzeichen
+        result = 1 << 31;
+    } // else Positives Vorzeichen: ist schon 0
+
+    // füge den rest hinzu
+
+    return result;
+}
+
 // Helper funtion to convert input parsed as strings into correctly formatted 32 bit numbers
 uint32_t get_operand(const char *str, uint8_t size_exponent, uint8_t size_mantissa)
 {
@@ -157,91 +242,6 @@ uint32_t get_operand(const char *str, uint8_t size_exponent, uint8_t size_mantis
 
     // convert into IEEE 754 standard and return 
     return integer_to_32_bit_register(size_exponent, size_mantissa, (int32_t)tmp);
-}
-
-// Helper function to convert integers to 32 bit numbers in IEEE 754 standard.
-uint32_t integer_to_32_bit_register(uint8_t size_exponent, uint8_t size_mantissa, int32_t value)
-{
-    // Validate total bit count
-    if (size_exponent + size_mantissa + 1 != 32)
-    {
-        fprintf(stderr, "Error: Sign Bit (%d) + Exponent Bits (%d) + Mantissa Bits (%d) is not equal to 32Bits.\n", 1, size_exponent, size_mantissa);
-        exit(EXIT_FAILURE);
-    }
-
-    uint32_t result = 0;
-
-    // Set sign bit only if number is negative
-    if (value < 0)
-    {
-        result = 1 << 31;
-        value = -value;
-    }
-
-    // Normalize value to extract exponent and mantissa
-    int32_t mantissa = value;
-    int exponent = 31;
-    while ((mantissa & 0x80000000) != 0x80000000)
-    {
-        mantissa <<= 1;
-        exponent--;
-    }
-
-    int mantissa_length = exponent;
-
-    // Align mantissa to correct position
-    mantissa <<= 1;
-    mantissa >>= (31 - exponent);
-
-    // Calculate bias and apply it to exponent
-    uint32_t bias = (1 << (size_exponent - 1)) - 1;
-    exponent += bias;
-
-    // Bounds check for exponent and mantissa
-    int max_exponent = (1 << size_exponent) - 1;
-    if (exponent > max_exponent)
-    {
-        fprintf(stderr, "Exponent does not fit in %d bits.\n", size_exponent);
-        exit(EXIT_FAILURE);
-    }
-
-    int maxMantissa = (1 << size_mantissa) - 1;
-    if (mantissa > max_mantissa)
-    {
-        fprintf(stderr, "Mantissa does not fit in %d bits.\n", size_mantissa);
-        exit(EXIT_FAILURE);
-    }
-
-    // Shift exponent into position and add to result
-    result |= (exponent << size_mantissa);
-
-    // Shift mantissa into position and add to result
-    mantissa <<= (30 - size_exponent) - mantissa_length;
-    result |= mantissa;
-
-    return result;
-}
-
-// Helper function to convert floats to 32 bit numbers in IEEE 754 standard.
-uint32_t float_to_32_bit_register(uint8_t size_exponent, uint8_t size_mantissa, float value)
-{
-    if (size_exponent + size_mantissa + 1 != 32)
-    {
-        fprintf(stderr, "Error: Sign Bit (%d) + Exponent Bits (%d) + Mantissa Bits (%d) is not equal to 32Bits.\n", 1, size_exponent, size_mantissa);
-        exit(1);
-    }
-
-    // erstelle das result
-    uint32_t result = 0;
-    if (value < 0.0f)
-    {
-        // Negatives Vorzeichen
-        result = 1 << 31;
-    } // else Positives Vorzeichen: ist schon 0
-
-    // füge den rest hinzu
-
-    return result;
 }
 
 int sc_main(int argc, char *argv[])
@@ -407,7 +407,7 @@ int sc_main(int argc, char *argv[])
             return 1;
         }
 
-        uint8_t op = (uint8_t)get_operand(parameters[0]);
+        uint8_t op = (uint8_t)get_operand(parameters[0], size_exponent, size_mantissa);
 
         if (op == 15 && (!parameters[3] || strlen(parameters[3]) == 0))
         {
@@ -418,14 +418,12 @@ int sc_main(int argc, char *argv[])
 
         requests[count].op = op;
 
-        // convert parameters into 32 bit numbers in IEEE 754 standard
-
-        requests[count].r1 = get_operand(parameters[1]);
-        requests[count].r2 = get_operand(parameters[2]);
+        requests[count].r1 = get_operand(parameters[1], size_exponent, size_mantissa);
+        requests[count].r2 = get_operand(parameters[2], size_exponent, size_mantissa);
 
         if (parameters[3])
         {
-            requests[count].r3 = get_operand(parameters[3]);
+            requests[count].r3 = get_operand(parameters[3], size_exponent, size_mantissa);
         }
         else
         {
