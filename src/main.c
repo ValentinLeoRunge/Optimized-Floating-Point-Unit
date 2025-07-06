@@ -154,23 +154,59 @@ uint32_t integer_to_32_bit_register(uint8_t size_exponent, uint8_t size_mantissa
 
 // Helper function to convert floats to 32 bit numbers in IEEE 754 standard.
 uint32_t float_to_32_bit_register(uint8_t size_exponent, uint8_t size_mantissa, float value)
+
+
+//TODO: This needs more flexibility for different exponent and mantissa sizes
+
+
 {
-    //IDEA: Float is already in IEEE754 standard but with 1 sign bit, 8 exponent bits, 23 mantissa bits -> change accoring dot size_exponent and size_mantissa
+    //IDEA: Float is already in IEEE754 standard but with 1 sign bit, 8 exponent bits, 23 mantissa bits -> change according dot size_exponent and size_mantissa
     if (size_exponent + size_mantissa + 1 != 32)
     {
         fprintf(stderr, "Error: Sign Bit (%d) + Exponent Bits (%d) + Mantissa Bits (%d) is not equal to 32Bits.\n", 1, size_exponent, size_mantissa);
         exit(1);
     }
 
-    // erstelle das result
-    uint32_t result = 0;
-    if (value < 0.0f)
-    {
-        // Negatives Vorzeichen
-        result = 1 << 31;
-    } // else Positives Vorzeichen: ist schon 0
 
-    // füge den rest hinzu
+    uint32_t result = 0;
+
+    // create copy of bits for value
+    uint32_t bits = 0;
+    memcpy(&bits, &value, sizeof(value));
+
+    //extract the parts
+    uint32_t sign_bit = (bits & 0x80000000);   //get the first bit
+    uint32_t exponent = (bits >> 23 & 0xFF);    //get the next 8 bit
+    uint32_t mantissa = (bits & 0x7FFFFF);  //get the last 23 bits
+
+    //rebiase exponent
+        //old bias = 127
+        int new_bias = (1 << (size_exponent-1))-1;
+        uint32_t actual_exp = exponent - 127;
+        exponent = actual_exp + new_bias;
+
+    int max_exponent = (1 << size_exponent) - 1;
+    if (exponent > max_exponent)
+    {
+        fprintf(stderr, "Exponent does not fit in %d bits.\n", size_exponent);
+        exit(EXIT_FAILURE);
+    }
+
+    int max_mantissa = (1 << size_mantissa) - 1;
+    if (mantissa > max_mantissa)
+    {
+        fprintf(stderr, "Mantissa does not fit in %d bits.\n", size_mantissa);
+        exit(EXIT_FAILURE);
+    }
+
+
+    result |= sign_bit;
+    // Shift exponent into position and add to result
+    result |= (exponent << size_mantissa);
+
+    // Shift mantissa into position and add to result
+    mantissa <<= (size_mantissa - 23);
+    result |= mantissa;
 
     return result;
 }
@@ -247,8 +283,24 @@ uint32_t get_operand(const char *str, uint8_t size_exponent, uint8_t size_mantis
 
 int sc_main(int argc, char *argv[])
 {
-    float f = 2.0f;
-    printf("%d", f);
+
+    /*
+    printf("Exponent 8 Mantissa 23");   //this works apparently
+
+    float f = -5.0f;
+    uint32_t fNew = float_to_32_bit_register(8, 23, f);
+    printf("\n -5.0 = C0A00000   => value = 0x%08X\n", fNew);
+
+    float f1 = 10.2f;
+    uint32_t f1New = float_to_32_bit_register(8, 23, f1);
+    printf("\n 10.2 = 41233333   => value = 0x%08X\n", f1New);
+
+
+    printf("Exponent 11 Mantissa 20");  //TODO: THIS DOES NOT WORK AS IT SHOULD for certain values
+    float f2 = 2.0f;
+    uint32_t f2New = float_to_32_bit_register(11, 20, f2);
+    printf("\n 2.5 => value = 0x%08X\n", f2New);
+    */
 
     const char *progname = argv[0];
     if (argc == 1)
