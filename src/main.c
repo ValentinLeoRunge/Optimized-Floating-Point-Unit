@@ -491,7 +491,12 @@ int sc_main(int argc, char *argv[])
         count++;
     }
 
-    // start simulation -> continue here
+    // Initialize result struct
+    struct Result result;
+
+    // IDEA (Kai):  Iteratively call FPU module with request values
+    //              Add FPU outputs together to track nans, inexacts, etc
+    //              print result struct to console
 
     return EXIT_SUCCESS;
 }
