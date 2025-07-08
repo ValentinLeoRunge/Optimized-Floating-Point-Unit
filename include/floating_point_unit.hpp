@@ -5,6 +5,7 @@
 #include "FPU_addSub_submodule.hpp"
 
 using namespace sc_core;
+using namespace sc_dt;
 
 SC_MODULE(FLOATING_POINT_UNIT) {
   // inputs
@@ -13,7 +14,7 @@ SC_MODULE(FLOATING_POINT_UNIT) {
   sc_in<sc_bv<4>> op;
 
   // outputs
-  sc_out<uin32_t> ro;
+  sc_out<uint32_t> ro;
   sc_out<bool> zero, sign, overflow, underflow, inexact, nan;
 
   // submodules
