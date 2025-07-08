@@ -25,7 +25,7 @@ Result run_simulation(uint32_t cylces, const char *tracefile, uint8_t sizeExpone
   sc_signal<bool> zero_sig, sign_sig, overflow_sig, underflow_sig, inexact_sig, nan_sig;
 
   // instantiate FPU 
-  FLOATING_POINT_UNIT fpu("fpu");
+  FLOATING_POINT_UNIT fpu("fpu", sizeExponent, sizeMantissa, roundMode);
   fpu.clk(clk);
   fpu.r1(r1_sig);
   fpu.r2(r2_sig);

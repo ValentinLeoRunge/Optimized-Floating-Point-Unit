@@ -17,12 +17,15 @@ SC_MODULE(FLOATING_POINT_UNIT) {
   sc_out<uint32_t> ro;
   sc_out<bool> zero, sign, overflow, underflow, inexact, nan;
 
+  // IEEE 754 format paramters
+  uint8_t sizeExponent, sizeMantissa, roundMode;
+
   // submodules
   FPU_ADDSUB_SUBMODULE* addSub;
 
-  SC_CTOR(FLOATING_POINT_UNIT) {
+  FLOATING_POINT_UNIT(sc_module_name name, uint8_t sizeExponent, uint8_t sizeMantissa, uin8_t roundMode):sc_module(name), sizeExponent(sizeExponent), sizeMantissa(sizeMantissa), roundMode(roundMode) {
     // instantiate submodules
-    addSub = new FPU_ADDSUB_SUBMODULE("addSub");
+    addSub = new FPU_ADDSUB_SUBMODULE("addSub")aslddf;
 
     // connect clock
     addSub->clk(clk);
