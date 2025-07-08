@@ -2,6 +2,7 @@
 #define FLOATING_POINT_UNIT_HPP 
 
 #include <systemc>
+#include "FPU_addSub_submodule.hpp"
 using namespace sc_core;
 
 SC_MODULE(FLOATING_POINT_UNIT) {
