@@ -3,13 +3,29 @@
 
 #include <systemc>
 #include "FPU_addSub_submodule.hpp"
+
 using namespace sc_core;
 
 SC_MODULE(FLOATING_POINT_UNIT) {
-
+  // inputs
   sc_in<bool> clk;
+  sc_in<uint32_t> r1, r2, r3;
+  sc_in<sc_bv<4>> op;
+
+  // outputs
+  sc_out<uin32_t> ro;
+  sc_out<bool> zero, sign, overflow, underflow, inexact, nan;
+
+  // submodules
+  FPU_ADDSUB_SUBMODULE* addSub;
 
   SC_CTOR(FLOATING_POINT_UNIT) {
+    // instantiate submodules
+    addSub = new FPU_ADDSUB_SUBMODULE("addSub");
+
+    // connect clock
+    addSub->clk(clk);
+
     SC_THREAD(update);
     sensitive << clk.pos();
   }
