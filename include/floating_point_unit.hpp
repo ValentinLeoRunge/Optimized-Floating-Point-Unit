@@ -23,9 +23,12 @@ SC_MODULE(FLOATING_POINT_UNIT) {
   // submodules
   FPU_ADDSUB_SUBMODULE* addSub;
 
-  FLOATING_POINT_UNIT(sc_module_name name, uint8_t sizeExponent, uint8_t sizeMantissa, uin8_t roundMode):sc_module(name), sizeExponent(sizeExponent), sizeMantissa(sizeMantissa), roundMode(roundMode) {
+  // required to have the custom constructor work
+  SC_HAS_PROCESS(FLOATING_POINT_UNIT);
+
+  FLOATING_POINT_UNIT(sc_module_name name, uint8_t sizeExponent, uint8_t sizeMantissa, uint8_t roundMode):sc_module(name), sizeExponent(sizeExponent), sizeMantissa(sizeMantissa), roundMode(roundMode) {
     // instantiate submodules
-    addSub = new FPU_ADDSUB_SUBMODULE("addSub")aslddf;
+    addSub = new FPU_ADDSUB_SUBMODULE("addSub");
 
     // connect clock
     addSub->clk(clk);
