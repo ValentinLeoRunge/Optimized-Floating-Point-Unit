@@ -37,6 +37,7 @@ SC_MODULE(FLOATING_POINT_UNIT) {
 
     // connect clock
     addSub->clk(clk);
+    fusedMultiplyAdd->clk(clk);
 
     SC_THREAD(update);
     sensitive << clk.pos();
