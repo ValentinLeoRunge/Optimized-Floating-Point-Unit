@@ -80,7 +80,7 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
                     bc_mantissa <<= 1;
                     shiftCounter++;
                 }
-            bc_mantissa <<= 1;
+                bc_mantissa <<= 1;
                 bc_exponent -= shiftCounter;
                 if (bc_exponent >= (1u << size_exponent) - 1) {
                     overflow.write(true);
