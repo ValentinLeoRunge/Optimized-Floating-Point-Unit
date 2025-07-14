@@ -143,19 +143,19 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
             bool lastBit = (ro_mantissa << 32) & 0x80000000;
 
             //TODO 3 round based on round mode and return
-            if (round_mode == 0 && lastBit != 0) { //round to nearest, ties to even
+            if (round_mode == 0 && lastBit) { //round to nearest, ties to even
                 ro_mantissa_final += 0x00000001;
-            } else if (round_mode == 1 && lastBit != 0) { //round to nearest, ties away from zero
+            } else if (round_mode == 1 && lastBit) { //round to nearest, ties away from zero
                 ro_mantissa_final += 0x00000001;
             } else if (round_mode == 2) { //round toward zero
                 //do nothing
-            } else if (round_mode == 3 && lastBit != 0) { //round toward +inf
+            } else if (round_mode == 3 && lastBit) { //round toward +inf
                 if (ro_sign == 0) { //pos
                     ro_mantissa_final += 0x00000001;
                 } else { //neg
                     //do nothing
                 }
-            } else if (round_mode == 4) { //round toward -inf
+            } else if (round_mode == 4 && lastBit) { //round toward -inf
                 if (ro_sign == 0) { //pos
                     //do nothing
                 } else { //neg
