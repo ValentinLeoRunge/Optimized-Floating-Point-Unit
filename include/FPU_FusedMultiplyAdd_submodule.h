@@ -139,7 +139,7 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
             ro_mantissa <<= 1;
             ro_exponent -= shiftCounter;
 
-            uint32_t ro_mantissa_final = ro_mantissa & 0xFFFFFFFF00000000;
+            uint32_t ro_mantissa_final = ro_mantissa >> 32;
             bool lastBit = (ro_mantissa << 32) & 0x80000000;
 
             //TODO 3 round based on round mode and return
