@@ -154,11 +154,11 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
                 if (ro_sign == 0) { //pos
                     ro_mantissa_final += 0x00000001;
                 } else { //neg
-
+                    //do nothing
                 }
             } else if (round_mode == 4) { //round toward -inf
                 if (ro_sign == 0) { //pos
-
+                    //do nothing
                 } else { //neg
                     ro_mantissa_final += 0x00000001;
                 }
