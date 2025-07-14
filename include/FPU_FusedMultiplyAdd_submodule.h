@@ -104,7 +104,7 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
                 a_mantissa >>= (bc_exponent - a_exponent);
                 a_exponent = bc_exponent;
                 inexact.write(true);
-            } else {
+            } else if (bc_exponent < a_exponent) {
                 bc_mantissa >>= (a_exponent - bc_exponent);
                 bc_exponent = a_exponent;
                 inexact.write(true);
