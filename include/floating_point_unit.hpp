@@ -34,6 +34,7 @@ SC_MODULE(FLOATING_POINT_UNIT) {
     addSub = new FPU_ADDSUB_SUBMODULE("addSub");
     fusedMultiplyAdd = new FPU_FUSEDMULTIPLYADD_SUBMODULE("fusedMultiplyAdd", sizeExponent, sizeMantissa, roundMode);
 
+
     // connect clock
     addSub->clk(clk);
 
