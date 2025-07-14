@@ -47,6 +47,7 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
             bool b_sign = (b_bits >> 31) & 0x1;
             bool c_sign = (c_bits >> 31) & 0x1;
 
+
             uint32_t b_exponent = (b_bits << 1);
             b_exponent >>= (size_mantissa+1);
 
@@ -70,7 +71,60 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
                 uint32_t bc_exponent = b_exponent + c_exponent - bias;
                 //TODO 1.3: mantissen berechnen
                 uint64_t bc_mantissa = b_mantissa * c_mantissa;
+                //normalize mantissa
+                int mantissa_width = 2 * size_mantissa + 1;
+                int shiftCounter = 0;
+                while ((bc_mantissa >> (mantissa_width) & 1) == 0 && bc_mantissa != 0) {
+                    bc_mantissa <<= 1;
+                    shiftCounter++;
+                }
+                bc_exponent -= shiftCounter;
+                if (bc_exponent >= (1u << size_exponent) - 1) {
+                    overflow.write(true);
+                }
+
             //TODO 2 Add
+            //bc_sign
+            //bc_exponent
+            //bc_mantissa
+            bool a_sign = (a_bits >> 31) & 0x1;
+
+            uint32_t a_exponent = (a_bits << 1);
+            a_exponent >>= (size_mantissa+1);
+
+            uint32_t a_mantissa = (a_bits << (size_exponent+1));
+            a_mantissa >>= (size_exponent+1);
+            a_mantissa |= (1u << size_mantissa);
+
+            //TODO 2.1 make Exponents equal
+            if (a_exponent < bc_exponent) {
+                a_mantissa >>= (bc_exponent - a_exponent);
+                a_exponent = bc_exponent;
+                inexact.write(true);
+            } else {
+                bc_mantissa >>= (a_exponent - bc_exponent);
+                bc_exponent = a_exponent;
+                inexact.write(true);
+            }
+            //TODO 2.2 add mantissa A and BC
+            bool ro_sign;
+            uint32_t ro_mantissa;
+            if (a_sign == bc_sign) {
+                ro_mantissa = a_mantissa + bc_mantissa;
+                ro_sign = a_sign;
+            } else {
+                if (a_mantissa > bc_mantissa) {
+                    ro_mantissa = a_mantissa - bc_mantissa;
+                    ro_sign = a_sign;
+                } else {
+                    ro_mantissa = bc_mantissa - a_mantissa;
+                    ro_sign = bc_sign;
+                }
+            }
+            //TODO 2.3 normalize result
+
+            //TODO 3 round based on round mode and return
+
         }
     }
 };
