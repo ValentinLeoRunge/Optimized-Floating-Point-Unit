@@ -125,6 +125,18 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
                 }
             }
             //TODO 2.3 normalize result
+            //normalize 64 bit number
+
+            int mantissa_width = 2 * size_mantissa + 1;
+            int shiftCounter = 0;
+            while ((bc_mantissa >> (mantissa_width) & 1) == 0 && bc_mantissa != 0) {
+                bc_mantissa <<= 1;
+                shiftCounter++;
+            }
+            bc_mantissa <<= 1;
+            bc_exponent -= shiftCounter;
+
+            uint32_t ro_mantissa_final = ro_mantissa & 0xFFFFFFFF00000000;
 
             //TODO 3 round based on round mode and return
 
