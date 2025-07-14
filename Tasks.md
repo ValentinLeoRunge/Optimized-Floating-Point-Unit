@@ -29,4 +29,3 @@ Bis zur Abgabe:
 
 THIS NEEDS REWORK
 16) float_to_32_bit_register - exponent needs rework
-17) FusedMultiplyAdd - round mode not exact enough
