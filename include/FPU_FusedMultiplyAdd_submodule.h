@@ -44,14 +44,32 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
 
             //TODO: FMA calc
 
-            bool a_sign = (a_bits >> 31) & 0x1;
-            bool b_sign = (a_bits >> 31) & 0x1;
+            bool b_sign = (b_bits >> 31) & 0x1;
+            bool c_sign = (c_bits >> 31) & 0x1;
+
+            uint32_t b_exponent = (b_bits << 1);
+            b_exponent >>= (size_mantissa+1);
+
+            uint32_t c_exponent = (c_bits << 1);
+            c_exponent >>= (size_mantissa+1);
+
+
+            uint32_t b_mantissa = (b_bits << (size_exponent+1));
+            b_mantissa >>= (size_exponent+1);
+            b_mantissa |= (1u << size_mantissa);
+
+            uint32_t c_mantissa = (c_bits << (size_exponent+1));
+            c_mantissa >>= (size_exponent+1);
+            c_mantissa |= (1u << size_mantissa);
+
             //TODO 1: Multi r2 and r3
                 //TODO 1.1: vorzeichen berechnen
-                bool ab_sign = a_sign ^ b_sign;
+                bool bc_sign = b_sign ^ c_sign;
                 //TODO 1.2: exponenten berechnen
+                uint32_t bias = (1 << (size_exponent - 1)) - 1;
+                uint32_t bc_exponent = b_exponent + c_exponent - bias;
                 //TODO 1.3: mantissen berechnen
-
+                uint64_t bc_mantissa = b_mantissa * c_mantissa;
             //TODO 2 Add
         }
     }
