@@ -100,13 +100,17 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
             a_mantissa |= (1u << size_mantissa);
 
             //TODO 2.1 make Exponents equal
+            uint32_t ro_exponent;
+
             if (a_exponent < bc_exponent) {
                 a_mantissa >>= (bc_exponent - a_exponent);
                 a_exponent = bc_exponent;
+                ro_exponent = a_exponent;
                 inexact.write(true);
             } else if (bc_exponent < a_exponent) {
                 bc_mantissa >>= (a_exponent - bc_exponent);
                 bc_exponent = a_exponent;
+                ro_exponent = a_exponent;
                 inexact.write(true);
             }
             //TODO 2.2 add mantissa A and BC
@@ -129,14 +133,15 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
 
             int mantissa_width = 2 * size_mantissa + 1;
             int shiftCounter = 0;
-            while ((bc_mantissa >> (mantissa_width) & 1) == 0 && bc_mantissa != 0) {
-                bc_mantissa <<= 1;
+            while ((ro_mantissa >> (mantissa_width) & 1) == 0 && ro_mantissa != 0) {
+                ro_mantissa <<= 1;
                 shiftCounter++;
             }
-            bc_mantissa <<= 1;
-            bc_exponent -= shiftCounter;
+            ro_mantissa <<= 1;
+            ro_exponent -= shiftCounter;
 
             uint32_t ro_mantissa_final = ro_mantissa & 0xFFFFFFFF00000000;
+            bool lastBit = ro_mantissa & 0x0000000080000000;
 
             //TODO 3 round based on round mode and return
 
