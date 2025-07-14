@@ -115,7 +115,7 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
             }
             //TODO 2.2 add mantissa A and BC
             bool ro_sign;
-            uint32_t ro_mantissa;
+            uint64_t ro_mantissa;
             if (a_sign == bc_sign) {
                 ro_mantissa = a_mantissa + bc_mantissa;
                 ro_sign = a_sign;
@@ -131,9 +131,8 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
             //TODO 2.3 normalize result
             //normalize 64 bit number
 
-            int mantissa_width = 2 * size_mantissa + 1;
             int shiftCounter = 0;
-            while ((ro_mantissa >> (mantissa_width) & 1) == 0 && ro_mantissa != 0) {
+            while (((ro_mantissa >> 63) & 1) == 0 && ro_mantissa != 0) {
                 ro_mantissa <<= 1;
                 shiftCounter++;
             }
