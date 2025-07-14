@@ -25,6 +25,8 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     sc_out<bool> inexact;
     sc_out<bool> nan;
 
+    SC_HAS_PROCESS(FPU_FUSEDMULTIPLYADD_SUBMODULE);
+
     FPU_FUSEDMULTIPLYADD_SUBMODULE (sc_module_name name, uint8_t size_exponent, uint8_t size_mantissa, uint8_t round_mode)
         : sc_module(name),
         size_exponent(size_exponent),
