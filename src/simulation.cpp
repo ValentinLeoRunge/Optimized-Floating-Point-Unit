@@ -1,5 +1,5 @@
 #include "../include/simulation.hpp"
-#include "../include/floating_point_unit.hpp"
+#include "../include/FPU.hpp"
 #include <systemc>
 
 using namespace sc_core;
@@ -12,6 +12,7 @@ Result run_simulation(uint32_t cylces, const char *tracefile,
                       uint8_t sizeExponent, uint8_t sizeMantissa,
                       uint8_t roundMode, uint32_t numRequests,
                       struct Request *requests) {
+
   // Iteratively call FPU module with request values
   // Add FPU outputs together to track nans, inexacts, etc
   // return that information in the form of a result struct
@@ -30,7 +31,7 @@ Result run_simulation(uint32_t cylces, const char *tracefile,
       nan_sig;
 
   // instantiate FPU
-  FLOATING_POINT_UNIT fpu("fpu", sizeExponent, sizeMantissa, roundMode);
+  FPU fpu("fpu", sizeExponent, sizeMantissa, roundMode);
   fpu.clk(clk);
   fpu.r1(r1_sig);
   fpu.r2(r2_sig);

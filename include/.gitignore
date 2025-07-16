@@ -1,8 +1,9 @@
 *
-!floating_point_unit.hpp
 !simulation.hpp
-!FPU_addSub_submodule.hpp
+!FPU.hpp
+!FPU_AddSub_submodule.hpp
 !FPU_FusedMultiplyAdd_submodule.hpp
+!FPU_MinMax_submodule.hpp
+!FPU_Mul_submodule.hpp
 !.gitignore
 
-!FPU_MinMax_submodule.hpp
