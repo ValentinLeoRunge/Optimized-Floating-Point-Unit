@@ -128,7 +128,7 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
       // TODO 2.3 normalize result
       // normalize 64 bit number
 
-      int shiftCounter = 0;
+      shiftCounter = 0;
       while (((ro_mantissa >> 63) & 1) == 0 && ro_mantissa != 0) {
         ro_mantissa <<= 1;
         shiftCounter++;

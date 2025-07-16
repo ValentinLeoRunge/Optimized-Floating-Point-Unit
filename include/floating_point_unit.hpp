@@ -1,9 +1,9 @@
 #ifndef FLOATING_POINT_UNIT_HPP
-#define FLOATING_POINT_UNIT_HPP 
+#define FLOATING_POINT_UNIT_HPP
 
-#include <systemc>
-#include "FPU_addSub_submodule.hpp"
 #include "FPU_FusedMultiplyAdd_submodule.h"
+#include "FPU_addSub_submodule.hpp"
+#include <systemc>
 
 using namespace sc_core;
 using namespace sc_dt;
@@ -22,18 +22,20 @@ SC_MODULE(FLOATING_POINT_UNIT) {
   uint8_t sizeExponent, sizeMantissa, roundMode;
 
   // submodules
-  FPU_ADDSUB_SUBMODULE* addSub;
-  FPU_FUSEDMULTIPLYADD_SUBMODULE* fusedMultiplyAdd;
-
+  FPU_ADDSUB_SUBMODULE *addSub;
+  FPU_FUSEDMULTIPLYADD_SUBMODULE *fusedMultiplyAdd;
 
   // required to have the custom constructor work
   SC_HAS_PROCESS(FLOATING_POINT_UNIT);
 
-  FLOATING_POINT_UNIT(sc_module_name name, uint8_t sizeExponent, uint8_t sizeMantissa, uint8_t roundMode):sc_module(name), sizeExponent(sizeExponent), sizeMantissa(sizeMantissa), roundMode(roundMode) {
+  FLOATING_POINT_UNIT(sc_module_name name, uint8_t sizeExponent,
+                      uint8_t sizeMantissa, uint8_t roundMode)
+      : sc_module(name), sizeExponent(sizeExponent), sizeMantissa(sizeMantissa),
+        roundMode(roundMode) {
     // instantiate submodules
     addSub = new FPU_ADDSUB_SUBMODULE("addSub");
-    fusedMultiplyAdd = new FPU_FUSEDMULTIPLYADD_SUBMODULE("fusedMultiplyAdd", sizeExponent, sizeMantissa, roundMode);
-
+    fusedMultiplyAdd = new FPU_FUSEDMULTIPLYADD_SUBMODULE(
+        "fusedMultiplyAdd", sizeExponent, sizeMantissa, roundMode);
 
     // connect clock
     addSub->clk(clk);
