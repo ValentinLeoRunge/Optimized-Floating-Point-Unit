@@ -5,7 +5,7 @@
 using namespace sc_core;
 using namespace sc_dt;
 
-// global clock speed
+//  global clock speed
 const sc_time CLOCK_PERIOD(1, SC_NS);
 
 Result run_simulation(uint32_t cylces, const char *tracefile,
