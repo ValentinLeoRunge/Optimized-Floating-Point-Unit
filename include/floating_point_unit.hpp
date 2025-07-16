@@ -1,7 +1,7 @@
 #ifndef FLOATING_POINT_UNIT_HPP
 #define FLOATING_POINT_UNIT_HPP
 
-#include "FPU_FusedMultiplyAdd_submodule.h"
+#include "FPU_FusedMultiplyAdd_submodule.hpp"
 #include "FPU_addSub_submodule.hpp"
 #include <systemc>
 
