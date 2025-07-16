@@ -3,7 +3,9 @@
 
 #include "FPU_AddSub_submodule.hpp"
 #include "FPU_FusedMultiplyAdd_submodule.hpp"
+#include "FPU_MinMax_submodule.hpp"
 #include "FPU_Mul_submodule.hpp"
+#include "sysc/communication/sc_signal.h"
 #include <systemc>
 
 using namespace sc_core;
@@ -25,9 +27,9 @@ SC_MODULE(FPU) {
   // internal signals for submodule wiring
   sc_signal<uint32_t> r1_sig, r2_sig, r3_sig;
   sc_signal<sc_bv<4>> op_sig;
-  sc_signal<uint32_t> addsub_ro, fma_ro, mul_ro;
+  sc_signal<uint32_t> addsub_ro, fma_ro, mul_ro, minmax_ro;
 
-  sc_signal<bool> addsub_en, fma_en, mul_en;
+  sc_signal<bool> addsub_en, fma_en, mul_en, minmax_en;
 
   sc_signal<bool> addsub_zero, addsub_sign, addsub_overflow, addsub_underflow,
       addsub_inexact, addsub_nan;
@@ -35,11 +37,14 @@ SC_MODULE(FPU) {
       fma_nan;
   sc_signal<bool> mul_zero, mul_sign, mul_overflow, mul_underflow, mul_inexact,
       mul_nan;
+  sc_signal<bool> minmax_zero, minmax_sign, minmax_overflow, minmax_underflow,
+      minmax_inexact, minmax_nan;
 
   // submodules
   FPU_ADDSUB_SUBMODULE *addSub;
   FPU_FUSEDMULTIPLYADD_SUBMODULE *fusedMultiplyAdd;
   FPU_MUL_SUBMODULE *mul;
+  FPU_MINMAX_SUBMODULE *minMax;
 
   // required to have the custom constructor work
   SC_HAS_PROCESS(FPU);
@@ -55,6 +60,8 @@ SC_MODULE(FPU) {
     fusedMultiplyAdd = new FPU_FUSEDMULTIPLYADD_SUBMODULE(
         "fusedMultiplyAdd", sizeExponent, sizeMantissa, roundMode);
     mul = new FPU_MUL_SUBMODULE("mul", sizeExponent, sizeMantissa, roundMode);
+    minMax = new FPU_MINMAX_SUBMODULE("minMax", sizeExponent, sizeMantissa,
+                                      roundMode);
 
     // connect submodule signals
     addSub->clk(clk);
@@ -97,6 +104,19 @@ SC_MODULE(FPU) {
     mul->inexact(mul_inexact);
     mul->nan(mul_nan);
 
+    minMax->clk(clk);
+    minMax->r1(r1_sig);
+    minMax->r2(r2_sig);
+    minMax->op(op_sig);
+    minMax->enable(minmax_en);
+    minMax->ro(minmax_ro);
+    minMax->zero(minmax_zero);
+    minMax->sign(minmax_sign);
+    minMax->overflow(minmax_overflow);
+    minMax->underflow(minmax_underflow);
+    minMax->inexact(minmax_inexact);
+    minMax->nan(minmax_nan);
+
     SC_THREAD(route_inputs);
 
     SC_THREAD(set_enables);
@@ -125,6 +145,7 @@ SC_MODULE(FPU) {
 
       addsub_en.write((opcode == "1000") | (opcode == "1001"));
       mul_en.write(opcode == "1010");
+      minmax_en.write((opcode == "1101") | (opcode == "1110"));
       fma_en.write(opcode == "1111");
     }
   }
@@ -151,6 +172,14 @@ SC_MODULE(FPU) {
         underflow.write(mul_underflow.read());
         inexact.write(mul_inexact.read());
         nan.write(mul_inexact.read());
+      } else if ((opcode == "1101") | (opcode == "1110")) {
+        ro.write(minmax_ro.read());
+        zero.write(minmax_zero.read());
+        sign.write(minmax_sign.read());
+        overflow.write(minmax_overflow.read());
+        underflow.write(minmax_underflow.read());
+        inexact.write(minmax_inexact.read());
+        nan.write(minmax_nan.read());
       } else if (opcode == "1111") {
         ro.write(fma_ro.read());
         zero.write(fma_zero.read());
