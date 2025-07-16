@@ -4,3 +4,4 @@
 !FPU_addSub_submodule.hpp
 !FPU_FusedMultiplyAdd_submodule.h
 !.gitignore
+!FPU_MinMax_submodule.hpp
