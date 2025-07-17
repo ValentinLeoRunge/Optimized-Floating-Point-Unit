@@ -259,10 +259,8 @@ uint32_t get_operand(const char *str, uint8_t size_exponent,
 
   // dezimal
   unsigned long tmp = strtoul(str, &next, 10);
-  if (next == str || *next != '\0')
-    ;
-  {
-    fprintf(stderr, "Decimal value is too large -Takeru\n");
+  if (next == str || *next != '\0'){
+    fprintf(stderr, "Invalid decimal operand -Takeru\n");
     exit(1);
   }
 
@@ -273,6 +271,23 @@ uint32_t get_operand(const char *str, uint8_t size_exponent,
 
   // convert into IEEE 754 standard and return
   return integer_to_32_bit_register(size_exponent, size_mantissa, (int32_t)tmp);
+}
+
+char* trim_whitespaces(char* str) {
+  while(isspace(*str)) {
+    str++;
+  }
+
+  if(*str == '\0') return str;
+
+  char* end = str + strlen(str) - 1;
+
+  while(end > str && isspace(*end)){
+    end--;
+  }
+
+  *(end + 1) = '\0';
+  return str;
 }
 
 int sc_main(int argc, char *argv[]) {
@@ -426,9 +441,8 @@ int sc_main(int argc, char *argv[]) {
         strtok(buffer, ","); // parameter refers to either op, r1,r2,r3
     char *parameters[4] = {NULL, NULL, NULL, NULL};
     int counter = 0;
-    while (parameter != NULL &&
-           counter < 4) { // splitting the line into an array of parameters,
-      parameters[counter] = parameter;
+    while (parameter != NULL && counter < 4) { // splitting the line into an array of parameters,
+      parameters[counter] = trim_whitespaces(parameter);
       parameter = strtok(NULL, ",");
       counter++;
     }
@@ -450,14 +464,18 @@ int sc_main(int argc, char *argv[]) {
       return 1;
     }
 
-    requests[count].op = op;
+    //printf("%s, %s, %s, %s", parameters[0], parameters[1], parameters[2], parameters[3]);
 
+    requests[count].op = op;
+    //printf("parameter1 = %s", parameters[1]);
     requests[count].r1 =
         get_operand(parameters[1], size_exponent, size_mantissa);
+        //printf("parameter2 = %s", parameters[2]);
     requests[count].r2 =
         get_operand(parameters[2], size_exponent, size_mantissa);
 
     if (parameters[3]) {
+      //printf("parameter3 = %s", parameters[3]);
       requests[count].r3 =
           get_operand(parameters[3], size_exponent, size_mantissa);
     } else {
