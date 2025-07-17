@@ -81,10 +81,13 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
         uint32_t ro_mantissa;
 
         if (opcode == "1000") {
-          ro_mantissa = a_mantissa + b_mantissa;
-          if (a_sign == b_sign) {
-            ro_sign = a_sign;
-          }
+          // for addition, following special cases need to be checked:
+          // INF+INF = INF
+          // INF+(-INF) = NAN
+          //
+          // differentiate: pos+pos, neg+neg, pos+neg and neg+pos.
+          // flow: is add? -> is pospos? -> sub
+          //
         } else if (opcode == "1001") {
         }
       }

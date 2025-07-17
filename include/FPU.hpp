@@ -6,6 +6,7 @@
 #include "FPU_MinMax_submodule.hpp"
 #include "FPU_Mul_submodule.hpp"
 #include "sysc/communication/sc_signal.h"
+#include "sysc/kernel/sc_module.h"
 #include <systemc>
 
 using namespace sc_core;
@@ -113,78 +114,69 @@ SC_MODULE(FPU) {
     minMax->inexact(minmax_inexact);
     minMax->nan(minmax_nan);
 
-    SC_THREAD(route_inputs);
+    SC_METHOD(route_inputs);
 
-    SC_THREAD(set_enables);
+    SC_METHOD(set_enables);
 
-    SC_THREAD(select_output);
+    SC_METHOD(select_output);
 
     SC_THREAD(update);
     sensitive << clk.pos();
   }
 
   void route_inputs() {
-    while (true) {
-      wait();
-      r1_sig.write(r1.read());
-      r2_sig.write(r2.read());
-      r3_sig.write(r3.read());
-      op_sig.write(op.read());
-    }
+    r1_sig.write(r1.read());
+    r2_sig.write(r2.read());
+    r3_sig.write(r3.read());
+    op_sig.write(op.read());
   }
 
   void set_enables() {
-    while (true) {
-      wait();
-      sc_bv<4> opcode = op.read();
-      // 8: add, 9: sub, 10: mul, 13: min, 14: max, 15: fma
+    sc_bv<4> opcode = op.read();
+    // 8: add, 9: sub, 10: mul, 13: min, 14: max, 15: fma
 
-      addsub_en.write((opcode == "1000") | (opcode == "1001"));
-      mul_en.write(opcode == "1010");
-      minmax_en.write((opcode == "1101") | (opcode == "1110"));
-      fma_en.write(opcode == "1111");
-    }
+    addsub_en.write((opcode == "1000") | (opcode == "1001"));
+    mul_en.write(opcode == "1010");
+    minmax_en.write((opcode == "1101") | (opcode == "1110"));
+    fma_en.write(opcode == "1111");
   }
 
   void select_output() {
-    while (true) {
-      wait();
-      sc_bv<4> opcode = op.read();
-      // 8: add, 9: sub, 10: mul, 13: min, 14: max, 15: fma
+    sc_bv<4> opcode = op.read();
+    // 8: add, 9: sub, 10: mul, 13: min, 14: max, 15: fma
 
-      if ((opcode == "1000") | (opcode == "1001")) {
-        ro.write(addsub_ro.read());
-        zero.write(addsub_zero.read());
-        sign.write(addsub_sign.read());
-        overflow.write(addsub_overflow.read());
-        underflow.write(addsub_underflow.read());
-        inexact.write(addsub_inexact.read());
-        nan.write(addsub_nan.read());
-      } else if (opcode == "1010") {
-        ro.write(mul_ro.read());
-        zero.write(mul_zero.read());
-        sign.write(mul_sign.read());
-        overflow.write(mul_overflow.read());
-        underflow.write(mul_underflow.read());
-        inexact.write(mul_inexact.read());
-        nan.write(mul_inexact.read());
-      } else if ((opcode == "1101") | (opcode == "1110")) {
-        ro.write(minmax_ro.read());
-        zero.write(minmax_zero.read());
-        sign.write(minmax_sign.read());
-        overflow.write(minmax_overflow.read());
-        underflow.write(minmax_underflow.read());
-        inexact.write(minmax_inexact.read());
-        nan.write(minmax_nan.read());
-      } else if (opcode == "1111") {
-        ro.write(fma_ro.read());
-        zero.write(fma_zero.read());
-        sign.write(fma_sign.read());
-        overflow.write(fma_overflow.read());
-        underflow.write(fma_underflow.read());
-        inexact.write(fma_inexact.read());
-        nan.write(fma_nan.read());
-      }
+    if ((opcode == "1000") | (opcode == "1001")) {
+      ro.write(addsub_ro.read());
+      zero.write(addsub_zero.read());
+      sign.write(addsub_sign.read());
+      overflow.write(addsub_overflow.read());
+      underflow.write(addsub_underflow.read());
+      inexact.write(addsub_inexact.read());
+      nan.write(addsub_nan.read());
+    } else if (opcode == "1010") {
+      ro.write(mul_ro.read());
+      zero.write(mul_zero.read());
+      sign.write(mul_sign.read());
+      overflow.write(mul_overflow.read());
+      underflow.write(mul_underflow.read());
+      inexact.write(mul_inexact.read());
+      nan.write(mul_inexact.read());
+    } else if ((opcode == "1101") | (opcode == "1110")) {
+      ro.write(minmax_ro.read());
+      zero.write(minmax_zero.read());
+      sign.write(minmax_sign.read());
+      overflow.write(minmax_overflow.read());
+      underflow.write(minmax_underflow.read());
+      inexact.write(minmax_inexact.read());
+      nan.write(minmax_nan.read());
+    } else if (opcode == "1111") {
+      ro.write(fma_ro.read());
+      zero.write(fma_zero.read());
+      sign.write(fma_sign.read());
+      overflow.write(fma_overflow.read());
+      underflow.write(fma_underflow.read());
+      inexact.write(fma_inexact.read());
+      nan.write(fma_nan.read());
     }
   }
 
