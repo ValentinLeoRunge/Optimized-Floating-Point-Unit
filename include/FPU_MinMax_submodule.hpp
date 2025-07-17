@@ -10,7 +10,7 @@ using namespace sc_dt;
 SC_MODULE(FPU_MINMAX_SUBMODULE) {
 
   // inputs
-  sc_in<bool> clk, enable;
+  sc_in<bool> enable;
   sc_in<uint32_t> r1, r2, r3;
   sc_in<sc_bv<4>> op;
 

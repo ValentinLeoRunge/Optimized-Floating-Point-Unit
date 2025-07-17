@@ -11,7 +11,7 @@ using namespace sc_dt;
 SC_MODULE(FPU_ADDSUB_SUBMODULE) {
 
   // inputs
-  sc_in<bool> clk, enable;
+  sc_in<bool> enable;
   sc_in<uint32_t> r1, r2, r3;
   sc_in<sc_bv<4>> op;
 
@@ -73,20 +73,19 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
           inexact.write(true);
         }
 
-        // set sign
+        // different behaviour depending on operation
+        sc_bv<4> opcode = op.read();
+        // 8: add, 9: sub
+
         bool ro_sign;
-        uint64_t ro_mantissa;
-        if (a_sign == b_sign) {
+        uint32_t ro_mantissa;
+
+        if (opcode == "1000") {
           ro_mantissa = a_mantissa + b_mantissa;
-          ro_sign = a_sign;
-        } else {
-          if (a_mantissa > b_mantissa) {
-            ro_mantissa = a_mantissa - b_mantissa;
+          if (a_sign == b_sign) {
             ro_sign = a_sign;
-          } else {
-            ro_mantissa = b_mantissa - a_mantissa;
-            ro_sign = b_sign;
           }
+        } else if (opcode == "1001") {
         }
       }
     }

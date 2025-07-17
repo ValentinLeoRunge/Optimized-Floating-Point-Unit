@@ -64,7 +64,6 @@ SC_MODULE(FPU) {
                                       roundMode);
 
     // connect submodule signals
-    addSub->clk(clk);
     addSub->r1(r1_sig);
     addSub->r2(r2_sig);
     addSub->op(op_sig);
@@ -77,7 +76,6 @@ SC_MODULE(FPU) {
     addSub->inexact(addsub_inexact);
     addSub->nan(addsub_nan);
 
-    fusedMultiplyAdd->clk(clk);
     fusedMultiplyAdd->r1(r1_sig);
     fusedMultiplyAdd->r2(r2_sig);
     fusedMultiplyAdd->r3(r3_sig);
@@ -91,7 +89,6 @@ SC_MODULE(FPU) {
     fusedMultiplyAdd->inexact(fma_inexact);
     fusedMultiplyAdd->nan(fma_nan);
 
-    mul->clk(clk);
     mul->r1(r1_sig);
     mul->r2(r2_sig);
     mul->op(op_sig);
@@ -104,7 +101,6 @@ SC_MODULE(FPU) {
     mul->inexact(mul_inexact);
     mul->nan(mul_nan);
 
-    minMax->clk(clk);
     minMax->r1(r1_sig);
     minMax->r2(r2_sig);
     minMax->op(op_sig);
