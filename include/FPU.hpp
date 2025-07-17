@@ -116,7 +116,7 @@ SC_MODULE(FPU) {
     minMax->nan(minmax_nan);
 
     SC_METHOD(select_outputs);
-    sensitive << mul_ro, addsub_ro, fma_ro, minmax_ro;
+    sensitive << mul_ro << addsub_ro << fma_ro << minmax_ro;
     dont_initialize();
 
     SC_THREAD(update);
