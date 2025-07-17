@@ -12,7 +12,7 @@ using namespace sc_dt;
 SC_MODULE(FPU_MUL_SUBMODULE) {
 
   // inputs
-  sc_in<bool> enable;
+  sc_in<bool> clk, enable;
   sc_in<uint32_t> r1, r2;
   sc_in<sc_bv<4>> op;
 
@@ -29,111 +29,116 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
                     uint8_t size_mantissa, uint8_t round_mode)
       : sc_module(name), size_exponent(size_exponent),
         size_mantissa(size_mantissa), round_mode(round_mode) {
-    SC_METHOD(update);
-    sensitive << enable;
-    dont_initialize();
+    SC_THREAD(update);
+    sensitive << clk.pos();
   }
 
   void update() {
-    if (!enable.read()) {
-      return;
+    while (true) {
+      wait();
+
+      // if (!enable.read()) {
+      // return;
+      // }
+
+      // printf("Mul module has been activated.\n");
+
+      uint32_t a = r1.read();
+      uint32_t b = r2.read();
+
+      // handle special multiplication cases
+
+      // 1) INF * 0 = NAN
+      // 2) x * 0 = 0
+      // 3) x * NAN = NAN
+
+      // any infinity multiplied by zero is nan
+      if (((a == getPositiveInf(size_exponent, size_mantissa) ||
+            a == getNegativeInf(size_exponent, size_mantissa)) &&
+           isZero(b)) ||
+          ((b == getPositiveInf(size_exponent, size_mantissa) ||
+            b == getNegativeInf(size_exponent, size_mantissa)) &&
+           isZero(a))) {
+        nan.write(true);
+        ro.write(getNan());
+        continue;
+      }
+
+      // any multiplication with 0 is 0
+      if (isZero(a) || isZero(b)) {
+        zero.write(true);
+        ro.write(0);
+        continue;
+      }
+
+      // any multiplication with nan is nan
+      if (isNan(a, size_exponent, size_mantissa) ||
+          isNan(b, size_exponent, size_mantissa)) {
+        nan.write(true);
+        ro.write(getNan());
+        continue;
+      }
+
+      // constants
+      uint32_t bias = (1 << (size_exponent - 1)) - 1;
+      uint32_t mantissa_mask = (1 << size_mantissa) - 1;
+      uint32_t exponent_mask = (1 << size_exponent) - 1;
+
+      // extract components
+      uint32_t a_sign = (a >> 31) & 1;
+      uint32_t b_sign = (b >> 31) & 1;
+      uint32_t a_exponent = (a >> size_mantissa) & exponent_mask;
+      uint32_t b_exponent = (b >> size_mantissa) & exponent_mask;
+      uint32_t a_mantissa = a & mantissa_mask;
+      uint32_t b_mantissa = b & mantissa_mask;
+
+      // add leading 1 to mantissa
+      uint64_t a_mantissa_explicit = (1 << size_mantissa) | a_mantissa;
+      uint64_t b_mantissa_explicit = (1 << size_mantissa) | b_mantissa;
+
+      // determine sign
+      uint8_t ro_sign = a_sign ^ b_sign;
+
+      // calculate exponent
+      uint32_t ro_exponent = a_exponent + b_exponent - bias;
+
+      // calculate mantissa
+      uint64_t ro_mantissa = a_mantissa_explicit * b_mantissa_explicit;
+
+      // normalize mantissa and adjust exponent
+      if (ro_mantissa & (1 << (2 * size_mantissa))) {
+        ro_mantissa >>= 1;
+        ro_exponent++;
+      }
+
+      // extract normalized mantissa
+      uint32_t ro_mantissa_normalized =
+          (ro_mantissa >> size_mantissa) & mantissa_mask;
+
+      // compose in IEEE 754 format
+      uint32_t ro_result = (ro_sign << 31) |
+                           ((ro_exponent & exponent_mask) << size_mantissa) |
+                           (ro_mantissa_normalized & mantissa_mask);
+
+      // round
+
+      // write to outputs
+      float ro_result_float;
+      std::memcpy(&ro_result_float, &ro_result, sizeof(float));
+
+      // printf(">------------------------------\n");
+      // printf("Result calculation in Mul submodule:\n");
+      // printf("Sign: %u, Exponent: %u, Mantissa: %u\n", ro_sign, ro_exponent,
+      // ro_mantissa_normalized);
+      // printf("Result as bit pattern (uint32_t): %u\n", ro_result);
+      // printf("Result as float: %f\n", ro_result_float);
+      // printf(">------------------------------\n");
+
+      sign.write(ro_sign);
+
+      // write ro last to simplify work in FPU
+      ro.write(ro_result);
     }
-
-    uint32_t a = r1.read();
-    uint32_t b = r2.read();
-
-    // handle special multiplication cases
-
-    // 1) INF * 0 = NAN
-    // 2) x * 0 = 0
-    // 3) x * NAN = NAN
-
-    // any infinity multplied by zero is nan
-    if (((a == getPositiveInf(size_exponent, size_mantissa) ||
-          a == getNegativeInf(size_exponent, size_mantissa)) &&
-         isZero(b)) ||
-        ((b == getPositiveInf(size_exponent, size_mantissa) ||
-          b == getNegativeInf(size_exponent, size_mantissa)) &&
-         isZero(a))) {
-      nan.write(true);
-      ro.write(getNan());
-      return;
-    }
-
-    // any multiplication with 0 is 0
-    if (isZero(a) || isZero(b)) {
-      zero.write(true);
-      ro.write(0);
-      return;
-    }
-
-    // any multiplication with nan is nan
-    if (isNan(a, size_exponent, size_mantissa) ||
-        isNan(b, size_exponent, size_mantissa)) {
-      nan.write(true);
-      ro.write(getNan());
-      return;
-    }
-
-    // constants
-    uint32_t bias = (1 << (size_exponent - 1)) - 1;
-    uint32_t mantissa_mask = (1 << size_mantissa) - 1;
-    uint32_t exponent_mask = (1 << size_exponent) - 1;
-
-    // extract components
-    uint32_t a_sign = (a >> 31) & 1;
-    uint32_t b_sign = (b >> 31) & 1;
-    uint32_t a_exponent = (a >> size_mantissa) & exponent_mask;
-    uint32_t b_exponent = (b >> size_mantissa) & exponent_mask;
-    uint32_t a_mantissa = a & mantissa_mask;
-    uint32_t b_mantissa = b & mantissa_mask;
-
-    // add leading 1 to mantissa
-    uint64_t a_mantissa_explicit = (1 << size_mantissa) | a_mantissa;
-    uint64_t b_mantissa_explicit = (1 << size_mantissa) | b_mantissa;
-
-    // determine sign
-    uint8_t ro_sign = a_sign ^ b_sign;
-
-    // calculate exponent
-    uint32_t ro_exponent = a_exponent + b_exponent - bias;
-
-    // calculate mantissa
-    uint64_t ro_mantissa = a_mantissa_explicit * b_mantissa_explicit;
-
-    // normalize mantissa and adjust exponent
-    if (ro_mantissa & (1 << (2 * size_mantissa))) {
-      ro_mantissa >>= 1;
-      ro_exponent++;
-    }
-
-    // extract normalized mantissa
-    uint32_t ro_mantissa_normalized =
-        (ro_mantissa >> size_mantissa) & mantissa_mask;
-
-    // compose in IEEE 754 format
-    uint32_t ro_result = (ro_sign << 31) |
-                         ((ro_exponent & exponent_mask) << size_mantissa) |
-                         (ro_mantissa_normalized & mantissa_mask);
-
-    // round
-
-    // write to outputs
-    float ro_result_float;
-    std::memcpy(&ro_result_float, &ro_result, sizeof(float));
-
-    printf(">------------------------------\n");
-    printf("Result calculation in Mul submodule:\n");
-    printf("Sign: %u, Exponent: %u, Mantissa: %u\n", ro_sign, ro_exponent,
-           ro_mantissa_normalized);
-    printf("Result as bit pattern (uint32_t): %u\n", ro_result);
-    printf("Result as float: %f\n", ro_result_float);
-    printf(">------------------------------\n");
-
-    sign.write(ro_sign);
-
-    // write ro last to simplify work in FPU
-    ro.write(ro_result);
   }
 };
 

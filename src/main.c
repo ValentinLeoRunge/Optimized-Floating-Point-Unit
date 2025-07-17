@@ -313,14 +313,14 @@ int sc_main(int argc, char *argv[]) {
 
   // submodule test block
   struct Request testRequests[3];
-  testRequests[0].r1 = 0b11111111100000000000000000000000;
+  testRequests[0].r1 = 0b01111111100000000000000000000000;
   testRequests[0].r2 = 0b10000000000000000000000000000000;
   testRequests[0].r3 = 0;
   testRequests[0].ro = 0;
   testRequests[0].op = 10;
 
-  testRequests[1].r1 = 0b01110110111111110001111110000000;
-  testRequests[1].r2 = 0b10000000000000000000000000000000;
+  testRequests[1].r1 = 0b01000000100100000000000000000000;
+  testRequests[1].r2 = 0b01000000010000000000000000000000;
   testRequests[1].r3 = 0;
   testRequests[1].ro = 0;
   testRequests[1].op = 10;

@@ -49,10 +49,7 @@ double getMin(uint8_t sizeExponent, uint8_t sizeMantissa) {
   return static_cast<double>(res);
 }
 
-bool isZero(uint32_t number) {
-  printf("hello");
-  return number << 1 == 0;
-}
+bool isZero(uint32_t number) { return number << 1 == 0; }
 
 bool isNan(uint32_t number, uint8_t sizeExponent, uint8_t sizeMantissa) {
   if ((number << 1) >> (sizeMantissa + 1) != (1 << sizeExponent) - 1) {

@@ -26,6 +26,7 @@ SC_MODULE(FPU) {
   uint8_t sizeExponent, sizeMantissa, roundMode;
 
   // internal signals for submodule wiring
+  sc_signal<bool> clk_sig;
   sc_signal<uint32_t> r1_sig, r2_sig, r3_sig;
   sc_signal<sc_bv<4>> op_sig;
 
@@ -94,6 +95,7 @@ SC_MODULE(FPU) {
     mul->r1(r1_sig);
     mul->r2(r2_sig);
     mul->op(op_sig);
+    mul->clk(clk);
     mul->enable(mul_en);
     mul->ro(mul_ro);
     mul->zero(mul_zero);
@@ -115,22 +117,23 @@ SC_MODULE(FPU) {
     minMax->inexact(minmax_inexact);
     minMax->nan(minmax_nan);
 
-    SC_METHOD(select_outputs);
-    sensitive << mul_ro << addsub_ro << fma_ro << minmax_ro;
-    dont_initialize();
-
     SC_THREAD(update);
     sensitive << clk.pos();
   }
 
   void route_inputs() {
+    // printf("FPU is routing inputs.\n");
+
     r1_sig.write(r1.read());
     r2_sig.write(r2.read());
     r3_sig.write(r3.read());
     op_sig.write(op.read());
+    clk_sig.write(clk.read());
   }
 
   void set_enables() {
+    // printf("FPU is setting enabling signals.\n");
+
     sc_bv<4> opcode = op.read();
     // 8: add, 9: sub, 10: mul, 13: min, 14: max, 15: fma
 
@@ -141,10 +144,13 @@ SC_MODULE(FPU) {
   }
 
   void select_outputs() {
+    // printf("FPU is selecting outputs.\n");
+
     sc_bv<4> opcode = op.read();
     // 8: add, 9: sub, 10: mul, 13: min, 14: max, 15: fma
 
     if ((opcode == "1000") | (opcode == "1001")) {
+      // printf("FPU selected the addsub module.\n");
       ro.write(addsub_ro.read());
       zero.write(addsub_zero.read());
       sign.write(addsub_sign.read());
@@ -153,6 +159,7 @@ SC_MODULE(FPU) {
       inexact.write(addsub_inexact.read());
       nan.write(addsub_nan.read());
     } else if (opcode == "1010") {
+      // printf("FPU selected the mul module.\n");
       ro.write(mul_ro.read());
       zero.write(mul_zero.read());
       sign.write(mul_sign.read());
@@ -161,6 +168,7 @@ SC_MODULE(FPU) {
       inexact.write(mul_inexact.read());
       nan.write(mul_nan.read());
     } else if ((opcode == "1101") | (opcode == "1110")) {
+      // printf("FPU selected the minmax module.\n");
       ro.write(minmax_ro.read());
       zero.write(minmax_zero.read());
       sign.write(minmax_sign.read());
@@ -169,6 +177,7 @@ SC_MODULE(FPU) {
       inexact.write(minmax_inexact.read());
       nan.write(minmax_nan.read());
     } else if (opcode == "1111") {
+      // printf("FPU selected the fma module.\n");
       ro.write(fma_ro.read());
       zero.write(fma_zero.read());
       sign.write(fma_sign.read());
@@ -184,49 +193,15 @@ SC_MODULE(FPU) {
       wait();
       route_inputs();
       set_enables();
+      select_outputs();
+
+      // reset enables
+      // printf("FPU is resetting enable signals.\n");
+      addsub_en.write(false);
+      mul_en.write(false);
+      minmax_en.write(false);
+      fma_en.write(false);
     }
-  }
-
-  uint32_t getPositiveInf() {
-    // IEEE 754 +inf: sign 0, exp all 1, mant all 0
-    uint32_t exponent = (1 << sizeExponent) - 1;
-    uint32_t mantissa = 0;
-    uint32_t sign = 0;
-    return (sign << (sizeExponent + sizeMantissa)) |
-           (exponent << sizeMantissa) | mantissa;
-  }
-
-  uint32_t getNegativeInf() {
-    // IEEE 754 -inf: sign 1, exp all 1, mant all 0
-    uint32_t exponent = (1 << sizeExponent) - 1;
-    uint32_t mantissa = 0;
-    uint32_t sign = 1;
-    return (sign << (sizeExponent + sizeMantissa)) |
-           (exponent << sizeMantissa) | mantissa;
-  }
-
-  double getMax() {
-    uint32_t exponent = (1 << sizeExponent) - 2;
-    uint32_t mantissa = (1 << sizeMantissa) - 1;
-    uint32_t sign = 0;
-    uint32_t tempRes = (sign << (sizeExponent + sizeMantissa)) |
-                       (exponent << sizeMantissa) | mantissa;
-
-    float res;
-    std::memcpy(&res, &tempRes, sizeof(float));
-    return static_cast<double>(res);
-  }
-
-  double getMin() {
-    uint32_t exponent = 0;
-    uint32_t mantissa = 1;
-    uint32_t sign = 0;
-    uint32_t tempRes = (sign << (sizeExponent + sizeMantissa)) |
-                       (exponent << sizeMantissa) | mantissa;
-
-    float res;
-    std::memcpy(&res, &tempRes, sizeof(float));
-    return static_cast<double>(res);
   }
 };
 
