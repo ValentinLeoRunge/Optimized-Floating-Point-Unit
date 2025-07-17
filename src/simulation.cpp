@@ -8,7 +8,7 @@ using namespace sc_dt;
 //  global clock speed
 const sc_time CLOCK_PERIOD(1, SC_NS);
 
-Result run_simulation(uint32_t cylces, const char *tracefile,
+Result run_simulation(uint32_t cycles, const char *tracefile,
                       uint8_t sizeExponent, uint8_t sizeMantissa,
                       uint8_t roundMode, uint32_t numRequests,
                       struct Request *requests) {
@@ -47,7 +47,7 @@ Result run_simulation(uint32_t cylces, const char *tracefile,
   fpu.nan(nan_sig);
 
   // determine amount simulation length
-  uint32_t max_iterations = std::min(cylces, numRequests);
+  uint32_t max_iterations = std::min(cycles, numRequests);
 
   // iteratively set input signals and read output signals
   for (uint32_t i = 0; i < max_iterations; i++) {
@@ -71,6 +71,10 @@ Result run_simulation(uint32_t cylces, const char *tracefile,
       result.inexacts++;
     if (nan_sig.read())
       result.nans++;
+
+    requests[i].ro = ro_sig.read();
+
+    printf("Result: %u\n", requests[i].ro);
   }
 
   return result;

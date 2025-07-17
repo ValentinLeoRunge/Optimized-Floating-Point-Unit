@@ -295,6 +295,17 @@ int sc_main(int argc, char *argv[]) {
   f2New);
   */
 
+  // submodule test block
+  // struct Request dumshi[2];
+  // dumshi[0].r1 = 0b01000000001000000000000000000000;
+  // dumshi[0].r2 = 0b01000000001000000000000000000000;
+  // dumshi[0].r3 = 0;
+  // dumshi[0].ro = 0;
+  // dumshi[0].op = 8;
+
+  // struct Result dumres = run_simulation(10, "bla", 8, 23, 1, 1, dumshi);
+  // exit(0);
+
   const char *progname = argv[0];
   if (argc == 1) {
     print_usage(progname);
