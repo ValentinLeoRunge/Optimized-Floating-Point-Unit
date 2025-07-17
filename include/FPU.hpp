@@ -5,6 +5,7 @@
 #include "FPU_FusedMultiplyAdd_submodule.hpp"
 #include "FPU_MinMax_submodule.hpp"
 #include "FPU_Mul_submodule.hpp"
+#include "FPU_Utils.hpp"
 #include "sysc/communication/sc_signal.h"
 #include "sysc/kernel/sc_module.h"
 #include <systemc>
@@ -187,7 +188,6 @@ SC_MODULE(FPU) {
     }
   }
 
-  // I did not protect this for case sizeExponent + sizeMantissa > 31
   uint32_t getPositiveInf() {
     // IEEE 754 +inf: sign 0, exp all 1, mant all 0
     uint32_t exponent = (1 << sizeExponent) - 1;

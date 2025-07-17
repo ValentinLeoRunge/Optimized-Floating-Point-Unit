@@ -1,8 +1,7 @@
 #ifndef FPU_MUL_SUBMODULE_HPP
 #define FPU_MUL_SUBMODULE_HPP
 
-#include "sysc/datatypes/fx/scfx_ieee.h"
-#include "sysc/datatypes/int/sc_nbdefs.h"
+#include "FPU_Utils.hpp"
 #include <cstdint>
 #include <stdint.h>
 #include <systemc>
@@ -42,6 +41,9 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
 
     uint32_t a = r1.read();
     uint32_t b = r2.read();
+
+    if (a == getPositiveInf(size_exponent, size_mantissa)) {
+    }
 
     // constants
     uint32_t bias = (1 << (size_exponent - 1)) - 1;
