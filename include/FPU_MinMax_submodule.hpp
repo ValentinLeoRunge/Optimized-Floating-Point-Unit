@@ -89,7 +89,7 @@ SC_MODULE(FPU_MINMAX_SUBMODULE)
     else if (a_nan)
     {
 
-      ro.write(b_bits);
+      
       nan.write(1);
 
       overflow.write(0);
@@ -104,12 +104,14 @@ SC_MODULE(FPU_MINMAX_SUBMODULE)
       }
       else
         sign.write(0);
+        
+      ro.write(b_bits);
       return;
     }
     else if (b_nan)
     {
 
-      ro.write(a_bits);
+      
       nan.write(1);
 
       overflow.write(0);
@@ -124,6 +126,8 @@ SC_MODULE(FPU_MINMAX_SUBMODULE)
       }
       else
         sign.write(0);
+        
+      ro.write(a_bits);
       return;
     }
 
@@ -148,7 +152,7 @@ SC_MODULE(FPU_MINMAX_SUBMODULE)
     }
 
     // write result in ro
-    ro.write(res);
+    
 
     // set flags
     zero.write(res != 0);
@@ -164,6 +168,16 @@ SC_MODULE(FPU_MINMAX_SUBMODULE)
     underflow.write(0);
     inexact.write(0);
     nan.write(0);
+
+    //printf(">------------------------------\nResult calculation in Min/Max "
+    //       "submodule:\n");
+    //printf("Sign: %u, Exponent: %u, Mantissa: %u\n", ro_sign, ro_exponent,
+    //       ro_mantissa_normalized);
+    //printf("Result as bit pattern (uint32_t): %u\n", res);
+    //printf("Result as float: %f\n", ro_result_float);
+    //printf(">------------------------------\n");
+    
+    ro.write(res);
   }
 };
 
