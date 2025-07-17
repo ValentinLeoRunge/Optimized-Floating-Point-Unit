@@ -35,6 +35,50 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     if (!enable.read()) {
       return;
     }
+
+    uint32_t a_bits = r1.read();
+    uint32_t b_bits = r2.read();
+    uint32_t c_bits = r3.read();
+
+    // constants
+    uint32_t bias = (1 << (size_exponent - 1)) - 1;
+    uint64_t mantissa_mask = (1ULL << size_mantissa) - 1;
+    uint32_t exponent_mask = (1 << size_exponent) - 1;
+
+    // extract components
+    uint32_t c_sign = (c_bits >> 31) & 1;
+    uint32_t b_sign = (b_bits >> 31) & 1;
+    uint32_t c_exponent = (c_bits >> size_mantissa) & exponent_mask;
+    uint32_t b_exponent = (b_bits >> size_mantissa) & exponent_mask;
+    uint64_t c_mantissa = c_bits & mantissa_mask;
+    uint64_t b_mantissa = b_bits & mantissa_mask;
+
+    // add leading 1 to mantissa
+    uint64_t c_mantissa_explicit = (1ULL << size_mantissa) | c_mantissa;
+    uint64_t b_mantissa_explicit = (1ULL << size_mantissa) | b_mantissa;
+
+    // determine sign
+    uint8_t bc_sign = c_sign ^ b_sign;
+
+    // calculate exponent
+    uint32_t bc_exponent = c_exponent + b_exponent - bias;
+
+    // calculate mantissa
+    uint64_t bc_mantissa = c_mantissa_explicit * b_mantissa_explicit;
+    printf("mant c expl: %llu\n", (c_mantissa));
+    printf("mant b expl: %llu\n", (b_mantissa));
+    printf("before nom mant: %llu\n", (bc_mantissa));
+
+    // normalize mantissa and adjust exponent
+    if (bc_mantissa & (1ULL << (2 * size_mantissa))) {
+      bc_mantissa >>= 1;
+      bc_exponent++;
+    }
+
+    // extract normalized mantissa
+    uint64_t bc_mantissa_normalized =
+        (bc_mantissa >> size_mantissa) & mantissa_mask;
+/*
     uint32_t a_bits = r1.read();
     uint32_t b_bits = r2.read();
     uint32_t c_bits = r3.read();
@@ -50,11 +94,11 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     uint32_t c_exponent = (c_bits << 1);
     c_exponent >>= (size_mantissa + 1);
 
-    uint32_t b_mantissa = (b_bits << (size_exponent + 1));
+    uint64_t b_mantissa = (b_bits << (size_exponent + 1));
     b_mantissa >>= (size_exponent + 1);
     b_mantissa |= (1u << size_mantissa);
 
-    uint32_t c_mantissa = (c_bits << (size_exponent + 1));
+    uint64_t c_mantissa = (c_bits << (size_exponent + 1));
     c_mantissa >>= (size_exponent + 1);
     c_mantissa |= (1u << size_mantissa);
 
@@ -66,7 +110,24 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     uint32_t bc_exponent = b_exponent + c_exponent - bias;
     // TODO 1.3: mantissen berechnen
     uint64_t bc_mantissa = b_mantissa * c_mantissa;
-    // normalize mantissa
+
+    bc_mantissa = 0x900000ULL * 0x880000ULL;
+    printf("before nom mant: 0x%llx\n", (bc_mantissa));
+
+    // normalize mantissa and adjust exponent
+    if (bc_mantissa & (1ULL << (2 * size_mantissa))) {
+      bc_mantissa >>= 1;
+      bc_exponent++;
+    }
+
+    bc_mantissa =
+        (bc_mantissa >> size_mantissa);
+*/
+
+
+
+
+/*
     int mantissa_width = 2 * size_mantissa + 1;
     int shiftCounter = 0;
     while ((bc_mantissa >> (mantissa_width) & 1) == 0 && bc_mantissa != 0) {
@@ -78,6 +139,23 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     if (bc_exponent >= ((1u << size_exponent) - 1)) {
       overflow.write(true);
     }
+*/
+
+
+    printf("Mul\n");
+    printf("b:\n");
+    printf("sign: %u\n", b_sign);
+    printf("expo: %u\n", b_exponent);
+    printf("mant: %u\n", b_mantissa_explicit);
+    printf("c:\n");
+    printf("sign: %u\n", c_sign);
+    printf("expo: %u\n", c_exponent);
+    printf("mant: %u\n", c_mantissa_explicit);
+
+    printf("result:\n");
+    printf("sign: %u\n", bc_sign);
+    printf("expo: %u\n", bc_exponent);
+    printf("mant: %llu\n", bc_mantissa_normalized);
 
     // TODO 2 Add
     // bc_sign
@@ -124,7 +202,7 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     // TODO 2.3 normalize result
     // normalize 64 bit number
 
-    shiftCounter = 0;
+    int shiftCounter = 0;
     while (((ro_mantissa >> 63) & 1) == 0 && ro_mantissa != 0) {
       ro_mantissa <<= 1;
       shiftCounter++;
