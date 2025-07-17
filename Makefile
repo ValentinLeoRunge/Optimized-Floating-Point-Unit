@@ -9,7 +9,7 @@ MAIN := src/main.c
 CPPSRCS := src/simulation.cpp
 
 # Header files
-HEADERS := include/simulation.hpp include/floating_point_unit.hpp
+HEADERS := include/simulation.hpp include/FPU.hpp include/FPU_FusedMultiplyAdd_submodule.hpp include/FPU_AddSub_submodule.hpp include/FPU_MinMax_submodule.hpp include/FPU_Mul_submodule.hpp
 
 # target name, given by assignment specification
 TARGET := project
