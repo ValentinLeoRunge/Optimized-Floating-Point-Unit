@@ -12,7 +12,7 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
 
   // inputs
   sc_in<bool> enable;
-  sc_in<uint32_t> r1, r2, r3;
+  sc_in<uint32_t> r1, r2;
   sc_in<sc_bv<4>> op;
 
   // outputs
@@ -87,7 +87,7 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
           //
           // differentiate: pos+pos, neg+neg, pos+neg and neg+pos.
           // flow: is add? -> is pospos? -> sub
-          //
+          // difference is only if we add r sub the mantissas
         } else if (opcode == "1001") {
         }
       }

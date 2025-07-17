@@ -3,6 +3,7 @@
     - Behobener Fehler: help flag gibt keine help message aus
 3) Eingabedatei in request structs lesen - Takeru
     - Fehler: Fehlermeldungen stimmen nicht
+    - Fehler: Eingabestructs in anzahl limitiert
 6) floating point darstellung umwalden in 32 bit register - Valentin und Kai
     - Fehler: float_to_32_bit_register exponent needs rework
 7) floating point unit, 4 vorgegebene moethoden implementieren - Takeru 
@@ -12,7 +13,7 @@
 
 -- ABOVE TASKS HAVE BEEN COMPLETED --
 
-8) FPU Untermodul Basic Ops (Add, Sub, Mul) - Kai
+8) FPU Untermodul addSub und Mul - Kai
 9) FPU Untermodul MinMax - Takeru
 
 DELAYED:    4) Bisherige HPPs für tiny riscv cpu einbinden - Kai 
