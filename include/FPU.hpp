@@ -6,6 +6,8 @@
 #include "FPU_MinMax_submodule.hpp"
 #include "FPU_Mul_submodule.hpp"
 #include "sysc/communication/sc_signal.h"
+#include "sysc/datatypes/int/sc_signed.h"
+#include "sysc/datatypes/int/sc_unsigned.h"
 #include "sysc/kernel/sc_module.h"
 #include <systemc>
 
@@ -26,22 +28,21 @@ SC_MODULE(FPU) {
   uint8_t sizeExponent, sizeMantissa, roundMode;
 
   // internal signals for submodule wiring
-  sc_signal<uint32_t> r1_sig, r2_sig, r3_sig, ro_sig;
+  sc_signal<uint32_t> r1_sig, r2_sig, r3_sig;
   sc_signal<sc_bv<4>> op_sig;
+
+  sc_signal<uint32_t> addsub_ro, fma_ro, mul_ro, minmax_ro;
 
   sc_signal<bool> addsub_en, fma_en, mul_en, minmax_en;
 
-  // sc_signal<bool> addsub_zero, addsub_sign, addsub_overflow,
-  // addsub_underflow, addsub_inexact, addsub_nan;
-  // sc_signal<bool> fma_zero, fma_sign, fma_overflow, fma_underflow,
-  // fma_inexact, fma_nan;
-  // sc_signal<bool> mul_zero, mul_sign, mul_overflow, mul_underflow,
-  // mul_inexact, mul_nan;
-  // sc_signal<bool> minmax_zero, minmax_sign, minmax_overflow,
-  // minmax_underflow, minmax_inexact, minmax_nan;
-
-  sc_signal<bool> zero_sig, sign_sig, overflow_sig, underflow_sig, inexact_sig,
-      nan_sig;
+  sc_signal<bool> addsub_zero, addsub_sign, addsub_overflow, addsub_underflow,
+      addsub_inexact, addsub_nan;
+  sc_signal<bool> fma_zero, fma_sign, fma_overflow, fma_underflow, fma_inexact,
+      fma_nan;
+  sc_signal<bool> mul_zero, mul_sign, mul_overflow, mul_underflow, mul_inexact,
+      mul_nan;
+  sc_signal<bool> minmax_zero, minmax_sign, minmax_overflow, minmax_underflow,
+      minmax_inexact, minmax_nan;
 
   // submodules
   FPU_ADDSUB_SUBMODULE *addSub;
@@ -71,56 +72,50 @@ SC_MODULE(FPU) {
     addSub->r2(r2_sig);
     addSub->op(op_sig);
     addSub->enable(addsub_en);
-    addSub->ro(ro_sig);
-    addSub->zero(zero_sig);
-    addSub->sign(sign_sig);
-    addSub->overflow(overflow_sig);
-    addSub->underflow(underflow_sig);
-    addSub->inexact(inexact_sig);
-    addSub->nan(nan_sig);
+    addSub->ro(addsub_ro);
+    addSub->zero(addsub_zero);
+    addSub->sign(addsub_sign);
+    addSub->overflow(addsub_overflow);
+    addSub->underflow(addsub_underflow);
+    addSub->inexact(addsub_inexact);
+    addSub->nan(addsub_nan);
 
     fusedMultiplyAdd->r1(r1_sig);
     fusedMultiplyAdd->r2(r2_sig);
     fusedMultiplyAdd->r3(r3_sig);
     fusedMultiplyAdd->op(op_sig);
     fusedMultiplyAdd->enable(fma_en);
-    fusedMultiplyAdd->ro(ro_sig);
-    fusedMultiplyAdd->zero(zero_sig);
-    fusedMultiplyAdd->sign(sign_sig);
-    fusedMultiplyAdd->overflow(overflow_sig);
-    fusedMultiplyAdd->underflow(underflow_sig);
-    fusedMultiplyAdd->inexact(inexact_sig);
-    fusedMultiplyAdd->nan(nan_sig);
+    fusedMultiplyAdd->ro(fma_ro);
+    fusedMultiplyAdd->zero(fma_zero);
+    fusedMultiplyAdd->sign(fma_sign);
+    fusedMultiplyAdd->overflow(fma_overflow);
+    fusedMultiplyAdd->underflow(fma_underflow);
+    fusedMultiplyAdd->inexact(fma_inexact);
+    fusedMultiplyAdd->nan(fma_nan);
 
     mul->r1(r1_sig);
     mul->r2(r2_sig);
     mul->op(op_sig);
     mul->enable(mul_en);
-    mul->ro(ro_sig);
-    mul->zero(zero_sig);
-    mul->sign(sign_sig);
-    mul->overflow(overflow_sig);
-    mul->underflow(underflow_sig);
-    mul->inexact(inexact_sig);
-    mul->nan(nan_sig);
+    mul->ro(mul_ro);
+    mul->zero(mul_zero);
+    mul->sign(mul_sign);
+    mul->overflow(mul_overflow);
+    mul->underflow(mul_underflow);
+    mul->inexact(mul_inexact);
+    mul->nan(mul_nan);
 
     minMax->r1(r1_sig);
     minMax->r2(r2_sig);
     minMax->op(op_sig);
     minMax->enable(minmax_en);
-    minMax->ro(ro_sig);
-    minMax->zero(zero_sig);
-    minMax->sign(sign_sig);
-    minMax->overflow(overflow_sig);
-    minMax->underflow(underflow_sig);
-    minMax->inexact(inexact_sig);
-    minMax->nan(nan_sig);
-
-    SC_METHOD(route_inputs);
-
-    SC_METHOD(set_enables);
-
-    SC_METHOD(route_output);
+    minMax->ro(minmax_ro);
+    minMax->zero(minmax_zero);
+    minMax->sign(minmax_sign);
+    minMax->overflow(minmax_overflow);
+    minMax->underflow(minmax_underflow);
+    minMax->inexact(minmax_inexact);
+    minMax->nan(minmax_nan);
 
     SC_THREAD(update);
     sensitive << clk.pos();
@@ -143,14 +138,43 @@ SC_MODULE(FPU) {
     fma_en.write(opcode == "1111");
   }
 
-  void route_output() {
-    ro.write(ro_sig.read());
-    zero.write(zero_sig.read());
-    sign.write(sign_sig.read());
-    overflow.write(overflow_sig.read());
-    underflow.write(underflow_sig.read());
-    inexact.write(inexact_sig.read());
-    nan.write(nan_sig.read());
+  void select_outputs() {
+    sc_bv<4> opcode = op.read();
+    // 8: add, 9: sub, 10: mul, 13: min, 14: max, 15: fma
+
+    if ((opcode == "1000") | (opcode == "1001")) {
+      ro.write(addsub_ro.read());
+      zero.write(addsub_zero.read());
+      sign.write(addsub_sign.read());
+      overflow.write(addsub_overflow.read());
+      underflow.write(addsub_underflow.read());
+      inexact.write(addsub_inexact.read());
+      nan.write(addsub_nan.read());
+    } else if (opcode == "1010") {
+      ro.write(mul_ro.read());
+      zero.write(mul_zero.read());
+      sign.write(mul_sign.read());
+      overflow.write(mul_overflow.read());
+      underflow.write(mul_underflow.read());
+      inexact.write(mul_inexact.read());
+      nan.write(mul_nan.read());
+    } else if ((opcode == "1101") | (opcode == "1110")) {
+      ro.write(minmax_ro.read());
+      zero.write(minmax_zero.read());
+      sign.write(minmax_sign.read());
+      overflow.write(minmax_overflow.read());
+      underflow.write(minmax_underflow.read());
+      inexact.write(minmax_inexact.read());
+      nan.write(minmax_nan.read());
+    } else if (opcode == "1111") {
+      ro.write(fma_ro.read());
+      zero.write(fma_zero.read());
+      sign.write(fma_sign.read());
+      overflow.write(fma_overflow.read());
+      underflow.write(fma_underflow.read());
+      inexact.write(fma_inexact.read());
+      nan.write(fma_nan.read());
+    }
   }
 
   void update() {
@@ -158,7 +182,7 @@ SC_MODULE(FPU) {
       wait();
       route_inputs();
       set_enables();
-      route_output();
+      select_outputs();
     }
   }
 

@@ -133,11 +133,11 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
         ro_exponent -= shiftCounter;
 
         uint32_t ro_mantissa_final = ro_mantissa >> 32;
-        bool lastBit = (ro_mantissa << 32) >> 63;
+        bool lastBit = (ro_mantissa << (size_mantissa - 1)) >> 63;
 
         // TODO 3 round based on round mode and return
         if (round_mode == 0 && lastBit) { // round to nearest, ties to even
-          bool beforeLastBit = (ro_mantissa_final << 31) >> 31;
+          bool beforeLastBit = (ro_mantissa_final << (size_mantissa - 2)) >> 31;
           if (beforeLastBit) {
             ro_mantissa_final++;
           } else {
