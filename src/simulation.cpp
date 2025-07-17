@@ -56,6 +56,9 @@ Result run_simulation(uint32_t cycles, const char *tracefile,
     r3_sig.write(requests[i].r3);
     op_sig.write(requests[i].op);
 
+    printf("Request %d: >--------------------------------\n", i);
+    printf("r1: %u, r2:%u\n", requests[i].r1, requests[i].r2);
+
     // simulate one clock cycle
     sc_start(CLOCK_PERIOD);
 
@@ -74,8 +77,7 @@ Result run_simulation(uint32_t cycles, const char *tracefile,
 
     requests[i].ro = ro_sig.read();
 
-    printf("Result as bit pattern (uint32_t) in run_simulation: %u\n",
-           requests[i].ro);
+    printf("Result as bit pattern (uint32_t): %u\n", requests[i].ro);
   }
 
   return result;

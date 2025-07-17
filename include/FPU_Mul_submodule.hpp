@@ -42,14 +42,36 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
     uint32_t a = r1.read();
     uint32_t b = r2.read();
 
-    // handle special multiplication cases here
+    // handle special multiplication cases
+
     // 1) INF * 0 = NAN
-    // 2) 0 * NAN = 0
+    // 2) x * 0 = 0
     // 3) x * NAN = NAN
-    // 4) x * 0 = 0
-    if ((a == getPositiveInf(size_exponent, size_mantissa)) &
-        ((b << ((size_exponent) + 1)) == 0)) {
-      ro.write((1 << 32) - 1);
+
+    // any infinity multplied by zero is nan
+    if (((a == getPositiveInf(size_exponent, size_mantissa) ||
+          a == getNegativeInf(size_exponent, size_mantissa)) &&
+         isZero(b)) ||
+        ((b == getPositiveInf(size_exponent, size_mantissa) ||
+          b == getNegativeInf(size_exponent, size_mantissa)) &&
+         isZero(a))) {
+      nan.write(true);
+      ro.write(getNan());
+      return;
+    }
+
+    // any multiplication with 0 is 0
+    if (isZero(a) || isZero(b)) {
+      zero.write(true);
+      ro.write(0);
+      return;
+    }
+
+    // any multiplication with nan is nan
+    if (isNan(a, size_exponent, size_mantissa) ||
+        isNan(b, size_exponent, size_mantissa)) {
+      nan.write(true);
+      ro.write(getNan());
       return;
     }
 

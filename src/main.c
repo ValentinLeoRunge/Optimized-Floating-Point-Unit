@@ -312,16 +312,28 @@ int sc_main(int argc, char *argv[]) {
   */
 
   // submodule test block
-  struct Request dumshi[2];
-  dumshi[0].r1 = 0b01111111100000000000000000000000;
-  dumshi[0].r2 = 0b10000000000000000000000000000000;
-  dumshi[0].r3 = 0;
-  dumshi[0].ro = 0;
-  dumshi[0].op = 10;
+  struct Request testRequests[3];
+  testRequests[0].r1 = 0b11111111100000000000000000000000;
+  testRequests[0].r2 = 0b10000000000000000000000000000000;
+  testRequests[0].r3 = 0;
+  testRequests[0].ro = 0;
+  testRequests[0].op = 10;
 
-  printf("Calculation in main.c: 2.5 * 4\n");
+  testRequests[1].r1 = 0b01110110111111110001111110000000;
+  testRequests[1].r2 = 0b10000000000000000000000000000000;
+  testRequests[1].r3 = 0;
+  testRequests[1].ro = 0;
+  testRequests[1].op = 10;
 
-  struct Result dumres = run_simulation(10, "bla", 8, 23, 1, 1, dumshi);
+  testRequests[2].r1 = 0b11111111111111111111111111111111;
+  testRequests[2].r2 = 0b10000000000100000000000001000000;
+  testRequests[2].r3 = 0;
+  testRequests[2].ro = 0;
+  testRequests[2].op = 10;
+
+  struct Result testResult =
+      run_simulation(10, "bla", 8, 23, 1, 3, testRequests);
+
   exit(0);
 
   const char *progname = argv[0];
