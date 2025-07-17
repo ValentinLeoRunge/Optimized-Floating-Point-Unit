@@ -6,8 +6,6 @@
 #include "FPU_MinMax_submodule.hpp"
 #include "FPU_Mul_submodule.hpp"
 #include "sysc/communication/sc_signal.h"
-#include "sysc/datatypes/int/sc_signed.h"
-#include "sysc/datatypes/int/sc_unsigned.h"
 #include "sysc/kernel/sc_module.h"
 #include <systemc>
 
@@ -117,6 +115,10 @@ SC_MODULE(FPU) {
     minMax->inexact(minmax_inexact);
     minMax->nan(minmax_nan);
 
+    SC_METHOD(select_outputs);
+    sensitive << mul_ro, addsub_ro, fma_ro, minmax_ro;
+    dont_initialize();
+
     SC_THREAD(update);
     sensitive << clk.pos();
   }
@@ -182,7 +184,6 @@ SC_MODULE(FPU) {
       wait();
       route_inputs();
       set_enables();
-      select_outputs();
     }
   }
 

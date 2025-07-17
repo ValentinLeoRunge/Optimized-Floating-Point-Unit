@@ -74,7 +74,8 @@ Result run_simulation(uint32_t cycles, const char *tracefile,
 
     requests[i].ro = ro_sig.read();
 
-    printf("Result: %u\n", requests[i].ro);
+    printf("Result as bit pattern (uint32_t) in run_simulation: %u\n",
+           requests[i].ro);
   }
 
   return result;
