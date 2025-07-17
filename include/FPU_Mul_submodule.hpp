@@ -30,7 +30,7 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
       : sc_module(name), size_exponent(size_exponent),
         size_mantissa(size_mantissa), round_mode(round_mode) {
     SC_METHOD(update);
-    sensitive << r1 << r2 << enable;
+    sensitive << enable;
     dont_initialize();
   }
 
@@ -42,6 +42,11 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
     uint32_t a = r1.read();
     uint32_t b = r2.read();
 
+    // handle special multiplication cases here
+    // 1) INF * 0 = NAN
+    // 2) 0 * NAN = 0
+    // 3) x * NAN = NAN
+    // 4) x * 0 = 0
     if (a == getPositiveInf(size_exponent, size_mantissa)) {
     }
 
@@ -90,8 +95,8 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
     float ro_result_float;
     std::memcpy(&ro_result_float, &ro_result, sizeof(float));
 
-    printf(">------------------------------\nResult calculation in Mul "
-           "submodule:\n");
+    printf(">------------------------------\n");
+    printf("Result calculation in Mul submodule:\n");
     printf("Sign: %u, Exponent: %u, Mantissa: %u\n", ro_sign, ro_exponent,
            ro_mantissa_normalized);
     printf("Result as bit pattern (uint32_t): %u\n", ro_result);

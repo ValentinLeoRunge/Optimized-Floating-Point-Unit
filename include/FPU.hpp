@@ -5,7 +5,6 @@
 #include "FPU_FusedMultiplyAdd_submodule.hpp"
 #include "FPU_MinMax_submodule.hpp"
 #include "FPU_Mul_submodule.hpp"
-#include "FPU_Utils.hpp"
 #include "sysc/communication/sc_signal.h"
 #include "sysc/kernel/sc_module.h"
 #include <systemc>
