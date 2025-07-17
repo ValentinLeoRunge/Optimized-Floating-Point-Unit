@@ -122,7 +122,7 @@ SC_MODULE(FPU) {
   }
 
   void route_inputs() {
-    // printf("FPU is routing inputs.\n");
+    printf("FPU is routing inputs.\n");
 
     r1_sig.write(r1.read());
     r2_sig.write(r2.read());
@@ -132,7 +132,7 @@ SC_MODULE(FPU) {
   }
 
   void set_enables() {
-    // printf("FPU is setting enabling signals.\n");
+    printf("FPU is setting enabling signals.\n");
 
     sc_bv<4> opcode = op.read();
     // 8: add, 9: sub, 10: mul, 13: min, 14: max, 15: fma
@@ -144,13 +144,13 @@ SC_MODULE(FPU) {
   }
 
   void select_outputs() {
-    // printf("FPU is selecting outputs.\n");
+    printf("FPU is selecting outputs.\n");
 
     sc_bv<4> opcode = op.read();
     // 8: add, 9: sub, 10: mul, 13: min, 14: max, 15: fma
 
     if ((opcode == "1000") | (opcode == "1001")) {
-      // printf("FPU selected the addsub module.\n");
+      printf("FPU selected the addsub module.\n");
       ro.write(addsub_ro.read());
       zero.write(addsub_zero.read());
       sign.write(addsub_sign.read());
@@ -159,7 +159,7 @@ SC_MODULE(FPU) {
       inexact.write(addsub_inexact.read());
       nan.write(addsub_nan.read());
     } else if (opcode == "1010") {
-      // printf("FPU selected the mul module.\n");
+      printf("FPU selected the mul module.\n");
       ro.write(mul_ro.read());
       zero.write(mul_zero.read());
       sign.write(mul_sign.read());
@@ -168,7 +168,7 @@ SC_MODULE(FPU) {
       inexact.write(mul_inexact.read());
       nan.write(mul_nan.read());
     } else if ((opcode == "1101") | (opcode == "1110")) {
-      // printf("FPU selected the minmax module.\n");
+      printf("FPU selected the minmax module.\n");
       ro.write(minmax_ro.read());
       zero.write(minmax_zero.read());
       sign.write(minmax_sign.read());
@@ -177,7 +177,7 @@ SC_MODULE(FPU) {
       inexact.write(minmax_inexact.read());
       nan.write(minmax_nan.read());
     } else if (opcode == "1111") {
-      // printf("FPU selected the fma module.\n");
+      printf("FPU selected the fma module.\n");
       ro.write(fma_ro.read());
       zero.write(fma_zero.read());
       sign.write(fma_sign.read());
@@ -196,7 +196,7 @@ SC_MODULE(FPU) {
       select_outputs();
 
       // reset enables
-      // printf("FPU is resetting enable signals.\n");
+      printf("FPU is resetting enable signals.\n");
       addsub_en.write(false);
       mul_en.write(false);
       minmax_en.write(false);

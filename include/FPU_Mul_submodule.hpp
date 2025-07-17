@@ -37,11 +37,11 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
     while (true) {
       wait();
 
-      // if (!enable.read()) {
-      // return;
-      // }
+      if (!enable.read()) {
+        return;
+      }
 
-      // printf("Mul module has been activated.\n");
+      printf("Mul module has been activated.\n");
 
       uint32_t a = r1.read();
       uint32_t b = r2.read();

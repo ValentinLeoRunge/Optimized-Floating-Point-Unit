@@ -52,13 +52,13 @@ Result run_simulation(uint32_t cycles, const char *tracefile,
   // iteratively set input signals and read output signals
   for (uint32_t i = 0; i < max_iterations; i++) {
 
-    // printf("Simulation is writing signals.\n");
+    printf("Simulation is writing signals.\n");
     r1_sig.write(requests[i].r1);
     r2_sig.write(requests[i].r2);
     r3_sig.write(requests[i].r3);
     op_sig.write(requests[i].op);
 
-    // printf("Simulation is advancing one clock cycle.\n");
+    printf("Simulation is advancing one clock cycle.\n");
     // simulate one clock cycle
     sc_start(CLOCK_PERIOD);
 
