@@ -47,7 +47,10 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
     // 2) 0 * NAN = 0
     // 3) x * NAN = NAN
     // 4) x * 0 = 0
-    if (a == getPositiveInf(size_exponent, size_mantissa)) {
+    if ((a == getPositiveInf(size_exponent, size_mantissa)) &
+        ((b << ((size_exponent) + 1)) == 0)) {
+      ro.write((1 << 32) - 1);
+      return;
     }
 
     // constants
@@ -90,6 +93,8 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
     uint32_t ro_result = (ro_sign << 31) |
                          ((ro_exponent & exponent_mask) << size_mantissa) |
                          (ro_mantissa_normalized & mantissa_mask);
+
+    // round
 
     // write to outputs
     float ro_result_float;
