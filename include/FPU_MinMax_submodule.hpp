@@ -1,21 +1,14 @@
 #ifndef FPU_MUL_SUBMODULE_HPP
 #define FPU_MUL_SUBMODULE_HPP
 
-<<<<<<< HEAD
-// macros
 #define FLOAT_SIGN_MASK 0x80000000
 
-#include <cstdint>
-    == == ==
-    =
 #include "sysc/kernel/sc_module.h"
-        >>>>>>>
-        25d39e4(fixed method /
-                threading logic so signals propagate at the right times.)
+#include <cstdint>
 #include <stdint.h>
 #include <systemc>
 
-            using namespace sc_core;
+using namespace sc_core;
 using namespace sc_dt;
 
 SC_MODULE(FPU_MINMAX_SUBMODULE) {
@@ -59,7 +52,6 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
   FPU_MINMAX_SUBMODULE(sc_module_name name, uint8_t size_exponent,
                        uint8_t size_mantissa, uint8_t round_mode)
       : sc_module(name), size_exponent(size_exponent),
-<<<<<<< HEAD
         size_mantissa(size_mantissa), round_mode(round_mode) {
     SC_METHOD(update);
     sensitive << enable;
@@ -68,7 +60,6 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
 
   void update() {
     if (!enable.read()) {
->>>>>>> 25d39e4 (fixed method/threading logic so signals propagate at the right times.)
       return;
     }
 
@@ -93,7 +84,6 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
       return;
     } else if (a_nan) {
 
-      
       nan.write(1);
 
       overflow.write(0);
@@ -106,12 +96,11 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
         sign.write(1);
       } else
         sign.write(0);
-        
+
       ro.write(b_bits);
       return;
     } else if (b_nan) {
 
-      
       nan.write(1);
 
       overflow.write(0);
@@ -124,7 +113,7 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
         sign.write(1);
       } else
         sign.write(0);
-        
+
       ro.write(a_bits);
       return;
     }
@@ -146,7 +135,6 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
     }
 
     // write result in ro
-    
 
     // set flags
     zero.write(res != 0);
@@ -161,14 +149,14 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
     inexact.write(0);
     nan.write(0);
 
-    //printf(">------------------------------\nResult calculation in Min/Max "
-    //       "submodule:\n");
-    //printf("Sign: %u, Exponent: %u, Mantissa: %u\n", ro_sign, ro_exponent,
-    //       ro_mantissa_normalized);
-    //printf("Result as bit pattern (uint32_t): %u\n", res);
-    //printf("Result as float: %f\n", ro_result_float);
-    //printf(">------------------------------\n");
-    
+    // printf(">------------------------------\nResult calculation in Min/Max "
+    //        "submodule:\n");
+    // printf("Sign: %u, Exponent: %u, Mantissa: %u\n", ro_sign, ro_exponent,
+    //        ro_mantissa_normalized);
+    // printf("Result as bit pattern (uint32_t): %u\n", res);
+    // printf("Result as float: %f\n", ro_result_float);
+    // printf(">------------------------------\n");
+
     ro.write(res);
   }
 };
