@@ -329,44 +329,48 @@ int sc_main(int argc, char *argv[]) {
          -1) {
     if (opt == 0) {
       switch (option_index) {
-        // aufpassen mit casting!
-
-      case 0: // size-exponent
+      case 0:
+        // size-exponent
         if (convert_uint8_t(optarg, &size_exponent) != 0) {
-          return EXIT_FAILURE;
+          exit(EXIT_FAILURE);
         }
         break;
-      case 1: // size-mantissa
+      case 1:
+        // size-mantissa
         if (convert_uint8_t(optarg, &size_mantissa) != 0) {
-          return EXIT_FAILURE;
+          exit(EXIT_FAILURE);
         }
         break;
-      case 2: // round-mode
+      case 2:
+        // round-mode
         if (convert_uint8_t(optarg, &round_mode) != 0) {
-          return EXIT_FAILURE;
+          exit(EXIT_FAILURE);
         }
         break;
-      case 3: // cycles
+      case 3:
+        // cycles
         if (convert_uint32_t(optarg, &cycles) != 0) {
-          return EXIT_FAILURE;
+          exit(EXIT_FAILURE);
         }
         break;
-      case 4: // tf
+      case 4:
+        // tracefile
         tf = optarg;
         break;
-      case 5: // help
+      case 5:
+        // help
         print_help(progname);
-        return EXIT_SUCCESS;
+        exit(EXIT_SUCCESS);
       default:
         print_usage(progname);
-        return EXIT_FAILURE;
+        exit(EXIT_SUCCESS);
       }
     } else if (opt == 'h') {
       print_help(progname);
-      return EXIT_SUCCESS;
+      exit(EXIT_SUCCESS);
     } else {
       print_usage(progname);
-      return EXIT_FAILURE;
+      exit(EXIT_FAILURE);
     }
   }
 
