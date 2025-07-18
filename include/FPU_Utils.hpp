@@ -27,27 +27,19 @@ uint32_t getNegativeInf(uint8_t sizeExponent, uint8_t sizeMantissa) {
 }
 
 double getMax(uint8_t sizeExponent, uint8_t sizeMantissa) {
-  uint32_t exponent = (1 << sizeExponent) - 2;
-  uint32_t mantissa = (1 << sizeMantissa) - 1;
-  uint32_t sign = 0;
-  uint32_t tempRes = (sign << (sizeExponent + sizeMantissa)) |
-                     (exponent << sizeMantissa) | mantissa;
+  int exponent = (1 << sizeExponent) - 2;
+  int bias = ((1 << (sizeExponent - 1)) - 1);
 
-  float res;
-  std::memcpy(&res, &tempRes, sizeof(float));
-  return static_cast<double>(res);
+  int effectiveExponent = exponent - bias;
+
+  //generate biggest mantissa: 0b1.111...1
+  double mantissa = 2.0 - std::pow(2.0, -sizeMantissa);
+  return std::ldexp(mantissa, effectiveExponent);
 }
 
+//There are two types of possible Min values, normalized and subnormal. As the subnormal Min is the we decided to opt for this.
 double getMin(uint8_t sizeExponent, uint8_t sizeMantissa) {
-  uint32_t exponent = 0;
-  uint32_t mantissa = 1;
-  uint32_t sign = 0;
-  uint32_t tempRes = (sign << (sizeExponent + sizeMantissa)) |
-                     (exponent << sizeMantissa) | mantissa;
-
-  float res;
-  std::memcpy(&res, &tempRes, sizeof(float));
-  return static_cast<double>(res);
+  return std::ldexp(1.0, -(1 << (sizeExponent - 1)) - sizeMantissa + 1);
 }
 
 bool isZero(uint32_t number) { return number << 1 == 0; }
