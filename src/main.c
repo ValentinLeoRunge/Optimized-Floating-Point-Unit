@@ -200,8 +200,7 @@ uint32_t float_to_32_bit_register(uint8_t size_exponent, uint8_t size_mantissa,
   return result;
 }
 
-// Helper funtion to convert input parsed as strings into correctly formatted 32
-// bits
+// Helper funtion to convert parsed strings into correctly formatted 32 bits
 uint32_t get_operand(const char *str, uint8_t size_exponent,
                      uint8_t size_mantissa) {
 
@@ -261,24 +260,6 @@ uint32_t get_operand(const char *str, uint8_t size_exponent,
   return integer_to_32_bit_register(size_exponent, size_mantissa, (int32_t)tmp);
 }
 
-char *trim_whitespaces(char *str) {
-  while (isspace(*str)) {
-    str++;
-  }
-
-  if (*str == '\0')
-    return str;
-
-  char *end = str + strlen(str) - 1;
-
-  while (end > str && isspace(*end)) {
-    end--;
-  }
-
-  *(end + 1) = '\0';
-  return str;
-}
-
 // helper function used to parse opcodes
 uint8_t get_opcode(const char *str) {
 
@@ -298,6 +279,24 @@ uint8_t get_opcode(const char *str) {
   }
 
   return (uint8_t)opcode;
+}
+
+char *trim_whitespaces(char *str) {
+  while (isspace(*str)) {
+    str++;
+  }
+
+  if (*str == '\0')
+    return str;
+
+  char *end = str + strlen(str) - 1;
+
+  while (end > str && isspace(*end)) {
+    end--;
+  }
+
+  *(end + 1) = '\0';
+  return str;
 }
 
 int sc_main(int argc, char *argv[]) {
@@ -373,9 +372,9 @@ int sc_main(int argc, char *argv[]) {
 
   // check for input csv file
   if (optind == argc) {
-    printf("%s: Missing positional argument: '<file>'\n", progname);
+    printf("\nMissing positional argument '<file>': %s\n", progname);
     print_usage(progname);
-    return EXIT_FAILURE;
+    exit(EXIT_FAILURE);
   }
 
   // open input csv file
@@ -383,7 +382,7 @@ int sc_main(int argc, char *argv[]) {
 
   FILE *input_file = fopen(file_path, "r");
   if (!input_file) {
-    fprintf(stderr, "Error opening file: %s\n", file_path);
+    fprintf(stderr, "\nError opening file: %s\n", file_path);
     exit(EXIT_FAILURE);
   }
 
@@ -392,7 +391,7 @@ int sc_main(int argc, char *argv[]) {
   struct Request requests[128];
 
   if (!fgets(buffer, sizeof(buffer), input_file)) {
-    fprintf(stderr, "file is empty (header) -Takeru\n");
+    fprintf(stderr, "\nMissing header line: %s\n", file_path);
     fclose(input_file);
     exit(EXIT_FAILURE);
   }
@@ -404,9 +403,9 @@ int sc_main(int argc, char *argv[]) {
     line++;
 
     if (current_request >= 128) {
-      fprintf(stderr, "Limit of requests reached -Takeru");
+      fprintf(stderr, "\nLimit of requests reached -Takeru");
       fclose(input_file);
-      return 1;
+      exit(EXIT_FAILURE);
     }
 
     int empty = 1; // skip if empty
