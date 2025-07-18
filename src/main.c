@@ -286,39 +286,28 @@ char *trim_whitespaces(char *str) {
   return str;
 }
 
+// helper function used to parse opcodes
+uint8_t get_opcode(const char *str) {
+
+  // empty string check
+  if (str == NULL || strlen(str) == 0) {
+    return 0;
+  }
+
+  char *next;
+  unsigned long opcode = strtoul(str, &next, 10);
+
+  // validity check
+  if (next == str || *next != '\0' || opcode < 8 || opcode == 11 ||
+      opcode == 12 || opcode > 15) {
+    fprintf(stderr, "Invalid opcode: %lu\n", opcode);
+    exit(EXIT_FAILURE);
+  }
+
+  return (uint8_t)opcode;
+}
+
 int sc_main(int argc, char *argv[]) {
-
-  // submodule test block
-  struct Request testRequests[3];
-
-  uint8_t sizeE = 8;
-  uint8_t sizeM = 23;
-
-  // INF*0=nan
-  testRequests[0].r1 = 0b01111111100000000000000000000000;
-  testRequests[0].r2 = 0;
-  testRequests[0].r3 = 0;
-  testRequests[0].ro = 0;
-  testRequests[0].op = 10;
-
-  // nan*0=0
-  testRequests[1].r1 = 0b01000000100100000000000000000000;
-  testRequests[1].r2 = 0b01000000010000000000000000000000;
-  testRequests[1].r3 = 0;
-  testRequests[1].ro = 0;
-  testRequests[1].op = 10;
-
-  // 5*nan=nan
-  testRequests[2].r1 = 0b01000000101000000000000000000000;
-  testRequests[2].r2 = 0b11111111111111111111111111111111;
-  testRequests[2].r3 = 0;
-  testRequests[2].ro = 0;
-  testRequests[2].op = 10;
-
-  struct Result testResult =
-      run_simulation(10, "bla", sizeE, sizeM, 1, 3, testRequests);
-
-  exit(0);
 
   const char *progname = argv[0];
   if (argc == 1) {
@@ -466,17 +455,13 @@ int sc_main(int argc, char *argv[]) {
       return 1;
     }
 
-    uint8_t op =
-        (uint8_t)get_operand(parameters[0], size_exponent, size_mantissa);
+    uint8_t op = get_opcode(parameters[0]);
 
     if (op == 15 && (!parameters[3] || strlen(parameters[3]) == 0)) {
-      fprintf(stderr, "FMA needs 3 operands. line: %d", line);
+      fprintf(stderr, "FMA needs 3 operands: %s line %d.\n", file_path, ++line);
       fclose(input);
-      return 1;
+      exit(EXIT_FAILURE);
     }
-
-    // printf("%s, %s, %s, %s", parameters[0], parameters[1], parameters[2],
-    // parameters[3]);
 
     requests[count].op = op;
     // printf("parameter1 = %s", parameters[1]);
@@ -499,11 +484,13 @@ int sc_main(int argc, char *argv[]) {
     count++;
   }
 
-  // Initialize result struct
-  struct Result result;
-
   // IDEA (Kai):  call run_simulation()
   //              then print the result struct which is returned
+
+  printf("%u", get_operand("10", 8, 23));
+
+  struct Result result = run_simulation(cycles, tf, size_exponent,
+                                        size_mantissa, round_mode, 1, requests);
 
   return EXIT_SUCCESS;
 }
