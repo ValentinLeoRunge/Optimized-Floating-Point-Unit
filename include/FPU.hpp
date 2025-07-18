@@ -26,7 +26,6 @@ SC_MODULE(FPU) {
   uint8_t sizeExponent, sizeMantissa, roundMode;
 
   // internal signals for submodule wiring
-  sc_signal<bool> clk_sig;
   sc_signal<uint32_t> r1_sig, r2_sig, r3_sig;
   sc_signal<sc_bv<4>> op_sig;
 
@@ -95,7 +94,6 @@ SC_MODULE(FPU) {
     mul->r1(r1_sig);
     mul->r2(r2_sig);
     mul->op(op_sig);
-    mul->clk(clk);
     mul->enable(mul_en);
     mul->ro(mul_ro);
     mul->zero(mul_zero);
@@ -117,21 +115,30 @@ SC_MODULE(FPU) {
     minMax->inexact(minmax_inexact);
     minMax->nan(minmax_nan);
 
+    // output selection and submodule calculation are reactive to signal
+    // changes, not the clock
+    SC_METHOD(select_outputs);
+    sensitive << addsub_ro << mul_ro << fma_ro << minmax_ro;
+    dont_initialize();
+
     SC_THREAD(update);
     sensitive << clk.pos();
   }
 
   void route_inputs() {
+
+    // DEBUG PRINT
     printf("FPU is routing inputs.\n");
 
     r1_sig.write(r1.read());
     r2_sig.write(r2.read());
     r3_sig.write(r3.read());
     op_sig.write(op.read());
-    clk_sig.write(clk.read());
   }
 
   void set_enables() {
+
+    // DEBUG PRINT
     printf("FPU is setting enabling signals.\n");
 
     sc_bv<4> opcode = op.read();
@@ -189,18 +196,13 @@ SC_MODULE(FPU) {
   }
 
   void update() {
+
+    // FPU update thread sets inputs and enable signals for submodules
+    // using helper functions
     while (true) {
       wait();
       route_inputs();
       set_enables();
-      select_outputs();
-
-      // reset enables
-      printf("FPU is resetting enable signals.\n");
-      addsub_en.write(false);
-      mul_en.write(false);
-      minmax_en.write(false);
-      fma_en.write(false);
     }
   }
 };

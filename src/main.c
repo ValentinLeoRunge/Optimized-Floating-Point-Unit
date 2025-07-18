@@ -293,40 +293,26 @@ char *trim_whitespaces(char *str) {
 
 int sc_main(int argc, char *argv[]) {
 
-  /*
-  printf("Exponent 8 Mantissa 23");   //this works apparently
-
-  float f = -5.0f;
-  uint32_t fNew = float_to_32_bit_register(8, 23, f);
-  printf("\n -5.0 = C0A00000   => value = 0x%08X\n", fNew);
-
-  float f1 = 10.2f;
-  uint32_t f1New = float_to_32_bit_register(8, 23, f1);
-  printf("\n 10.2 = 41233333   => value = 0x%08X\n", f1New);
-
-
-  printf("Exponent 11 Mantissa 20");  //TODO: THIS DOES NOT WORK AS IT SHOULD
-  for certain values float f2 = 2.0f; uint32_t f2New =
-  float_to_32_bit_register(11, 20, f2); printf("\n 2.5 => value = 0x%08X\n",
-  f2New);
-  */
-
   // submodule test block
   struct Request testRequests[3];
-  testRequests[0].r1 = 0b01000000010000000000000000000000;
-  testRequests[0].r2 = 0b01000000100100000000000000000000;
+
+  // 2*2
+  testRequests[0].r1 = 0b01000000000000000000000000000000;
+  testRequests[0].r2 = 0b01000000000000000000000000000000;
   testRequests[0].r3 = 0;
   testRequests[0].ro = 0;
   testRequests[0].op = 10;
 
-  testRequests[1].r1 = 0b01000000100100000000000000000000;
+  // 2*3
+  testRequests[1].r1 = 0b01000000000000000000000000000000;
   testRequests[1].r2 = 0b01000000010000000000000000000000;
   testRequests[1].r3 = 0;
   testRequests[1].ro = 0;
   testRequests[1].op = 10;
 
-  testRequests[2].r1 = 0b11111111111111111111111111111111;
-  testRequests[2].r2 = 0b10000000000100000000000001000000;
+  // 2.5 * 2.5
+  testRequests[2].r1 = 0b01000000001000000000000000000000;
+  testRequests[2].r2 = 0b01000000001000000000000000000000;
   testRequests[2].r3 = 0;
   testRequests[2].ro = 0;
   testRequests[2].op = 10;

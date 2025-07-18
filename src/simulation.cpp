@@ -5,7 +5,7 @@
 using namespace sc_core;
 using namespace sc_dt;
 
-//  global clock speed
+// global clock speed
 const sc_time CLOCK_PERIOD(1, SC_NS);
 
 Result run_simulation(uint32_t cycles, const char *tracefile,
@@ -13,15 +13,12 @@ Result run_simulation(uint32_t cycles, const char *tracefile,
                       uint8_t roundMode, uint32_t numRequests,
                       struct Request *requests) {
 
-  // Iteratively call FPU module with request values
-  // Add FPU outputs together to track nans, inexacts, etc
-  // return that information in the form of a result struct
-
+  // set up result struct
   Result result{};
   result.cycles = result.signs = result.overflows = result.underflows =
       result.inexacts = result.nans = 0;
 
-  // Set up signals
+  // set up signals
   sc_clock clk("clk", CLOCK_PERIOD);
   sc_signal<uint32_t> r1_sig, r2_sig, r3_sig;
   sc_signal<sc_bv<4>> op_sig;
@@ -52,16 +49,21 @@ Result run_simulation(uint32_t cycles, const char *tracefile,
   // iteratively set input signals and read output signals
   for (uint32_t i = 0; i < max_iterations; i++) {
 
-    printf("Simulation is writing signals.\n");
+    // DEBUG PRINT
+    printf("\nSimulation is writing signals.\n");
+
     r1_sig.write(requests[i].r1);
     r2_sig.write(requests[i].r2);
     r3_sig.write(requests[i].r3);
     op_sig.write(requests[i].op);
 
+    // DEBUG PRINT
     printf("Simulation is advancing one clock cycle.\n");
+
     // simulate one clock cycle
     sc_start(CLOCK_PERIOD);
 
+    // update result fields
     result.cycles++;
 
     if (sign_sig.read())
@@ -75,13 +77,22 @@ Result run_simulation(uint32_t cycles, const char *tracefile,
     if (nan_sig.read())
       result.nans++;
 
+    // set requests ro
     requests[i].ro = ro_sig.read();
 
+    // DEBUG PRINT: inputs and outputs of FPU calculation
+    float ro_result_float, r1_float, r2_float;
+    std::memcpy(&ro_result_float, &ro_sig.read(), sizeof(float));
+    std::memcpy(&r1_float, &r1_sig.read(), sizeof(float));
+    std::memcpy(&r2_float, &r2_sig.read(), sizeof(float));
+
     printf("Request %d: >--------------------------------\n", i);
-    printf("r1: %u, r2: %u\n", r1_sig.read(), r2_sig.read());
+    printf("r1: %f, r2: %f\n", r1_float, r2_float);
     printf("Result as bit pattern (uint32_t): %u\n", ro_sig.read());
+    printf("Result as float: %f\n", ro_result_float);
     printf(">--------------------------------------------\n");
   }
 
+  // return result struct
   return result;
 }

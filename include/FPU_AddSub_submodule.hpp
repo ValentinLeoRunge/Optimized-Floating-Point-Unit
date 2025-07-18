@@ -29,13 +29,17 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
       : sc_module(name), size_exponent(size_exponent),
         size_mantissa(size_mantissa), round_mode(round_mode) {
     SC_METHOD(update);
-    sensitive << enable;
+    sensitive << enable << r1 << r2 << op;
+    dont_initialize();
   }
 
   void update() {
     if (!enable.read()) {
       return;
     }
+
+    // DEBUG PRINT
+    printf("AddSub module has been activated.\n");
 
     // extract sign bits, exponent bits, and mantissa bits from inputs
     uint32_t a_bits = r1.read();
@@ -149,11 +153,6 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     ro_result = ro_sign << 31;
     ro_result |= (ro_exponent << size_mantissa);
     ro_result |= (ro_mantissa >> (size_exponent + 1));
-
-    printf("sign result: %u\n", ro_sign);
-    printf("exponent result: %u\n", ro_exponent);
-    printf("mantissa result: %u\n", ro_mantissa);
-    printf("Result in addsub: %u\n", ro_result);
 
     ro.write(ro_result);
   }

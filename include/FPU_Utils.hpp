@@ -58,6 +58,11 @@ bool isNan(uint32_t number, uint8_t sizeExponent, uint8_t sizeMantissa) {
   return number << ((sizeExponent) + 1) != 0;
 }
 
+bool isInf(uint32_t number, uint8_t sizeExponent, uint8_t sizeMantissa) {
+  return (number == getPositiveInf(sizeExponent, sizeMantissa)) ||
+         number == getNegativeInf(sizeExponent, sizeMantissa);
+}
+
 uint32_t getNan() { return (1 << 32) - 1; }
 
 #endif
