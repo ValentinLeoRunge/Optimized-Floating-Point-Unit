@@ -11,6 +11,9 @@
 using namespace sc_core;
 using namespace sc_dt;
 
+using fpu_utils::isZero;
+using fpu_utils::isNan;
+
 SC_MODULE(FPU_MINMAX_SUBMODULE) {
 
   // inputs
@@ -39,13 +42,13 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
 
   // Helper function to determine whether a number equals the representation of
   // NaN
-  bool nan_helper(uint32_t n) {
+  //bool nan_helper(uint32_t n) {
     // IEEE representation of NaN: sign egal, exponent all 1s, mantissa non zero
-    uint32_t exponent_mask = ((1u << size_exponent) - 1) << size_mantissa;
-    uint32_t mantissa_mask = (1u << size_mantissa) - 1;
+  //  uint32_t exponent_mask = ((1u << size_exponent) - 1) << size_mantissa;
+  //  uint32_t mantissa_mask = (1u << size_mantissa) - 1;
 
-    return ((n & exponent_mask) == exponent_mask) && (n & mantissa_mask);
-  }
+  //  return ((n & exponent_mask) == exponent_mask) && (n & mantissa_mask);
+  //}
 
   SC_HAS_PROCESS(FPU_MINMAX_SUBMODULE);
 
@@ -63,13 +66,16 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
       return;
     }
 
+    // DEBUG PRINT
+    printf("Mul module has been activated.\n");
+
     // read inputs
     uint32_t a_bits = r1.read();
     uint32_t b_bits = r2.read();
 
     // edge case: either a, b or both are NaN
-    bool a_nan = nan_helper(a_bits);
-    bool b_nan = nan_helper(b_bits);
+    bool a_nan = isNan(a_bits, size_exponent, size_mantissa);
+    bool b_nan = isNan(b_bits, size_exponent, size_mantissa);
 
     // nan handling
     if (a_nan && b_nan) {
@@ -90,7 +96,7 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
       underflow.write(0);
       inexact.write(0);
 
-      zero.write(b_bits != 0);
+      zero.write(isZero(b_bits));
 
       if (b_bits & FLOAT_SIGN_MASK) {
         sign.write(1);
@@ -107,7 +113,7 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
       underflow.write(0);
       inexact.write(0);
 
-      zero.write(a_bits != 0);
+      zero.write(isZero(a_bits));
 
       if (a_bits & FLOAT_SIGN_MASK) {
         sign.write(1);
@@ -137,7 +143,7 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
     // write result in ro
 
     // set flags
-    zero.write(res != 0);
+    zero.write(isZero(res));
 
     if (res & FLOAT_SIGN_MASK) {
       sign.write(1);
