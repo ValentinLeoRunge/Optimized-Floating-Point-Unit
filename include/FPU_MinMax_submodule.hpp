@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <stdint.h>
 #include <systemc>
+#include "FPU_Utils.hpp"
 
 using namespace sc_core;
 using namespace sc_dt;
