@@ -16,11 +16,11 @@ extern struct Result run_simulation(uint32_t cylces, const char *tracefile,
                                     struct Request *requests);
 
 const char *usage_msg =
-    "Usage: %s [options] <file>      Execute Floating-Point Calculations\n"
+    "\nUsage: %s [options] <file>      Execute Floating-Point Calculations\n"
     "    or %s -h                    Show help message and exit\n";
 
 const char *help_msg =
-    "Positional arguments:\n"
+    "\nPositional arguments:\n"
     "    <file>                      Path to the input file"
     "Module Configuration Options:\n"
     "    --size-exponent             Number of bits for exponent    (standard "
@@ -48,7 +48,7 @@ void print_usage(const char *progname) {
 
 void print_help(const char *progname) {
   printf(usage_msg, progname, progname, progname);
-  printf("\n%s", help_msg);
+  printf("%s", help_msg);
 }
 
 int convert_uint8_t(char *c, uint8_t *i) {
@@ -88,12 +88,13 @@ int convert_uint32_t(char *c, uint32_t *i) {
 // Helper function to convert integers to 32 bit numbers in IEEE 754 standard.
 uint32_t integer_to_32_bit_register(uint8_t size_exponent,
                                     uint8_t size_mantissa, int32_t value) {
+
   // Validate total bit count
   if (size_exponent + size_mantissa + 1 != 32) {
     fprintf(stderr,
-            "Error: Sign Bit (%d) + Exponent Bits (%d) + Mantissa Bits (%d) is "
+            "Error: Sign Bit 1 + Exponent Bits (%d) + Mantissa Bits (%d) is "
             "not equal to 32Bits.\n",
-            1, size_exponent, size_mantissa);
+            size_exponent, size_mantissa);
     exit(EXIT_FAILURE);
   }
 
@@ -146,21 +147,16 @@ uint32_t integer_to_32_bit_register(uint8_t size_exponent,
   return result;
 }
 
-// Helper function to convert floats to 32 bit numbers in IEEE 754 standard.
+// Helper function to adjust floats to correct exponent and mantissa sizes
 uint32_t float_to_32_bit_register(uint8_t size_exponent, uint8_t size_mantissa,
-                                  float value)
+                                  float value) {
 
-// TODO: This needs more flexibility for different exponent and mantissa sizes
-
-{
-  // IDEA: Float is already in IEEE754 standard but with 1 sign bit, 8 exponent
-  // bits, 23 mantissa bits -> change according dot size_exponent and
-  // size_mantissa
+  // floats are already in IEEE 754, exponent and mantissa need to be adjusted
   if (size_exponent + size_mantissa + 1 != 32) {
     fprintf(stderr,
-            "Error: Sign Bit (%d) + Exponent Bits (%d) + Mantissa Bits (%d) is "
+            "Error: Sign Bit (1) + Exponent Bits (%d) + Mantissa Bits (%d) is "
             "not equal to 32Bits.\n",
-            1, size_exponent, size_mantissa);
+            size_exponent, size_mantissa);
     exit(1);
   }
 
@@ -170,13 +166,12 @@ uint32_t float_to_32_bit_register(uint8_t size_exponent, uint8_t size_mantissa,
   uint32_t bits = 0;
   memcpy(&bits, &value, sizeof(value));
 
-  // extract the parts
-  uint32_t sign_bit = (bits & 0x80000000); // get the first bit
-  uint32_t exponent = (bits >> 23 & 0xFF); // get the next 8 bit
-  uint32_t mantissa = (bits & 0x7FFFFF);   // get the last 23 bits
+  // extract sign, exponent, and mantissa
+  uint32_t sign_bit = (bits & 0x80000000);
+  uint32_t exponent = (bits >> 23 & 0xFF);
+  uint32_t mantissa = (bits & 0x7FFFFF);
 
   // rebiase exponent
-  // old bias = 127
   int new_bias = (1 << (size_exponent - 1)) - 1;
   uint32_t actual_exp = exponent - 127;
   exponent = actual_exp + new_bias;
@@ -194,6 +189,7 @@ uint32_t float_to_32_bit_register(uint8_t size_exponent, uint8_t size_mantissa,
   }
 
   result |= sign_bit;
+
   // Shift exponent into position and add to result
   result |= (exponent << size_mantissa);
 
@@ -205,37 +201,35 @@ uint32_t float_to_32_bit_register(uint8_t size_exponent, uint8_t size_mantissa,
 }
 
 // Helper funtion to convert input parsed as strings into correctly formatted 32
-// bit numbers
+// bits
 uint32_t get_operand(const char *str, uint8_t size_exponent,
                      uint8_t size_mantissa) {
-  if (str == NULL || strlen(str) == 0) { // emtpy?
+
+  // empty string check
+  if (str == NULL || strlen(str) == 0) {
     return 0;
   }
 
-  // problem: how do i check whether string is not e.g. "abc"?
-  // idea: strtoul() will give me the next char after the processed num, which
-  // woudl for example be 'a' in example case
   char *next;
 
-  if (strchr(str, '.')) { // float?
-
+  // might be float
+  if (strchr(str, '.')) {
     float val = strtof(str, &next);
 
     if (next == str || *next != '\0') {
       fprintf(stderr, "invalid floating point value -Takeru\n");
       exit(EXIT_FAILURE);
     }
+
     uint32_t res;
     memcpy(&res, &val, sizeof(uint32_t));
 
     // convert into IEEE 754 standard and return
-    // res = float_to_32_bit_register(res);
-    return res;
+    return float_to_32_bit_register(size_exponent, size_mantissa, val);
   }
 
-  // hex?
+  // might be hex
   if (strncmp(str, "0x", 2) == 0 || strncmp(str, "0X", 2) == 0) {
-
     unsigned long val = strtoul(str, &next, 16);
 
     if (next == str || *next != '\0') {
@@ -248,11 +242,10 @@ uint32_t get_operand(const char *str, uint8_t size_exponent,
     }
 
     // convert into IEEE 754 standard and return
-    return integer_to_32_bit_register(size_exponent, size_mantissa,
-                                      (int32_t)val);
+    return integer_to_32_bit_register(size_exponent, size_mantissa, val);
   }
 
-  // dezimal
+  // might be decimal
   unsigned long tmp = strtoul(str, &next, 10);
   if (next == str || *next != '\0') {
     fprintf(stderr, "Invalid decimal operand -Takeru\n");
@@ -378,51 +371,41 @@ int sc_main(int argc, char *argv[]) {
     }
   }
 
+  // check for input csv file
   if (optind == argc) {
     printf("%s: Missing positional argument: '<file>'\n", progname);
     print_usage(progname);
     return EXIT_FAILURE;
   }
 
+  // open input csv file
   const char *file_path = argv[optind];
-  // hier weitermachen -> input file auslesen
 
-  // basic idea:
-  // array of request structs
-
-  // read the file given through file_path line by line, skip the first as it is
-  // the header probably best to use strtok parse op, r1, r2, r3
-
-  // if line has: not enough values, values are not valid, file cannot be read,
-  // op-code is invalid or value > 32bit -> abort, throw fprintf(stderr, "") +
-  // exit(1)
-
-  // else match values with request struct, store in array, move to next line
-
-  FILE *input = fopen(file_path, "r");
-  if (!input) {
-    fprintf(stderr, "file could not be opened -Takeru\n");
+  FILE *input_file = fopen(file_path, "r");
+  if (!input_file) {
+    fprintf(stderr, "Error opening file: %s\n", file_path);
     exit(EXIT_FAILURE);
   }
 
-  uint32_t count = 0; // #valid requests
+  uint32_t current_request = 0;
   char buffer[256];
   struct Request requests[128];
 
+  if (!fgets(buffer, sizeof(buffer), input_file)) {
+    fprintf(stderr, "file is empty (header) -Takeru\n");
+    fclose(input_file);
+    exit(EXIT_FAILURE);
+  }
+
+  // line counter for debugging and error messages
   int line = 0;
 
-  if (!fgets(buffer, sizeof(buffer), input)) {
-    fprintf(stderr, "file is empty (header) -Takeru\n");
-    fclose(input);
-    return 1;
-  } // skip headr + check for error
-
-  while (fgets(buffer, sizeof(buffer), input)) {
+  while (fgets(buffer, sizeof(buffer), input_file)) {
     line++;
 
-    if (count >= 128) {
+    if (current_request >= 128) {
       fprintf(stderr, "Limit of requests reached -Takeru");
-      fclose(input);
+      fclose(input_file);
       return 1;
     }
 
@@ -447,50 +430,56 @@ int sc_main(int argc, char *argv[]) {
       counter++;
     }
 
+    // ensure opcode, and at least the first two parameters are given
     if (counter < 3 || !parameters[0] || !parameters[1] || !parameters[2]) {
-      fprintf(stderr,
-              "Parameters op, rs1, rs2 must not be empty, line: %d -Takeru\n",
-              line);
-      fclose(input);
-      return 1;
+      fprintf(stderr, "Missing parameter: %s line %d.\n", file_path, ++line);
+      fclose(input_file);
+      exit(EXIT_FAILURE);
     }
 
+    // ensure fma operations have all three parameters set
     uint8_t op = get_opcode(parameters[0]);
 
     if (op == 15 && (!parameters[3] || strlen(parameters[3]) == 0)) {
       fprintf(stderr, "FMA needs 3 operands: %s line %d.\n", file_path, ++line);
-      fclose(input);
+      fclose(input_file);
       exit(EXIT_FAILURE);
     }
 
-    requests[count].op = op;
+    requests[current_request].op = op;
     // printf("parameter1 = %s", parameters[1]);
-    requests[count].r1 =
+    requests[current_request].r1 =
         get_operand(parameters[1], size_exponent, size_mantissa);
     // printf("parameter2 = %s", parameters[2]);
-    requests[count].r2 =
+    requests[current_request].r2 =
         get_operand(parameters[2], size_exponent, size_mantissa);
 
     if (parameters[3]) {
       // printf("parameter3 = %s", parameters[3]);
-      requests[count].r3 =
+      requests[current_request].r3 =
           get_operand(parameters[3], size_exponent, size_mantissa);
     } else {
-      requests[count].r3 = 0;
+      requests[current_request].r3 = 0;
     }
 
-    requests[count].ro = 0;
-
-    count++;
+    requests[current_request].ro = 0;
+    current_request++;
   }
 
-  // IDEA (Kai):  call run_simulation()
-  //              then print the result struct which is returned
+  struct Result result =
+      run_simulation(cycles, tf, size_exponent, size_mantissa, round_mode,
+                     current_request, requests);
 
-  printf("%u", get_operand("10", 8, 23));
-
-  struct Result result = run_simulation(cycles, tf, size_exponent,
-                                        size_mantissa, round_mode, 1, requests);
+  printf("\n");
+  printf("<>--------------------------------<>\n");
+  printf("Result of simulation:\n");
+  printf("Cycles: %u\n", result.cycles);
+  printf("Signs: %u\n", result.signs);
+  printf("Overflows: %u\n", result.overflows);
+  printf("Underflows: %u\n", result.underflows);
+  printf("Inexacts: %u\n", result.inexacts);
+  printf("Nans: %u\n", result.nans);
+  printf("<>--------------------------------<>\n");
 
   return EXIT_SUCCESS;
 }

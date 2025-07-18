@@ -59,8 +59,10 @@ Result run_simulation(uint32_t cycles, const char *tracefile,
     std::memcpy(&r1_float, &requests[i].r1, sizeof(float));
     std::memcpy(&r2_float, &requests[i].r2, sizeof(float));
 
-    printf("\nSimulation is writing signals:\n");
-    printf("r1: %f, r2: %f, op: %d.\n", r1_float, r2_float, requests[i].op);
+    printf("\n");
+    printf("Simulating cycle %d\n", i);
+    printf("Simulation is writing signals:\n");
+    printf("> r1: %f, r2: %f, op: %d.\n", r1_float, r2_float, requests[i].op);
 
     // DEBUG PRINT
     printf("Simulation is advancing one clock cycle.\n");
@@ -96,6 +98,5 @@ Result run_simulation(uint32_t cycles, const char *tracefile,
     printf(">--------------------------------------------\n");
   }
 
-  // return result struct
   return result;
 }
