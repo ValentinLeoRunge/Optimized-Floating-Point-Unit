@@ -56,6 +56,18 @@ bool isInf(uint32_t number, uint8_t sizeExponent, uint8_t sizeMantissa) {
          number == getNegativeInf(sizeExponent, sizeMantissa);
 }
 
+// Helper function for mapping of float into lexicographically comparable
+// numbers
+uint32_t mapping_helper(uint32_t n) {
+  // positive IEEE 754 floats are correctly sorted by default
+  // negative floats however are in reversed order and "bigger", as their msb
+  // is 1 due to sign bit
+
+  // this method maps the values of the floats so that they can be
+  // lexicographically compared.
+  return (n & FLOAT_SIGN_MASK) ? ~n : (n ^ FLOAT_SIGN_MASK);
+}
+
 uint32_t getNan() { return 0x7F800001; }
 } // namespace fpu_utils
 

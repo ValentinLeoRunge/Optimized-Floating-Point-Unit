@@ -13,6 +13,7 @@ using namespace sc_dt;
 
 using fpu_utils::isZero;
 using fpu_utils::isNan;
+using fpu_utils::mapping_helper;
 
 SC_MODULE(FPU_MINMAX_SUBMODULE) {
 
@@ -28,17 +29,7 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
   // IEEE 754 format paramters
   uint8_t size_exponent, size_mantissa, round_mode;
 
-  // Helper function for mapping of float into lexicographically comparable
-  // numbers
-  uint32_t mapping_helper(uint32_t n) {
-    // positive IEEE 754 floats are correctly sorted by default
-    // negative floats however are in reversed order and "bigger", as their msb
-    // is 1 due to sign bit
-
-    // this method maps the values of the floats so that they can be
-    // lexicographically compared.
-    return (n & FLOAT_SIGN_MASK) ? ~n : (n ^ FLOAT_SIGN_MASK);
-  }
+  
 
   // Helper function to determine whether a number equals the representation of
   // NaN
