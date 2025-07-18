@@ -67,7 +67,7 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
     }
 
     // DEBUG PRINT
-    printf("Mul module has been activated.\n");
+    printf("Min/Max module has been activated.\n");
 
     // read inputs
     uint32_t a_bits = r1.read();
