@@ -7,6 +7,7 @@
 using namespace sc_core;
 using namespace sc_dt;
 
+namespace fpu_utils {
 uint32_t getPositiveInf(uint8_t sizeExponent, uint8_t sizeMantissa) {
   // IEEE 754 +inf: sign 0, exp all 1, mant all 0
   uint32_t exponent = (1 << sizeExponent) - 1;
@@ -63,6 +64,7 @@ bool isInf(uint32_t number, uint8_t sizeExponent, uint8_t sizeMantissa) {
          number == getNegativeInf(sizeExponent, sizeMantissa);
 }
 
-uint32_t getNan() { return (1 << 32) - 1; }
+uint32_t getNan() { return 0x7F800001; }
+} // namespace fpu_utils
 
 #endif

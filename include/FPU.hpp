@@ -5,6 +5,7 @@
 #include "FPU_FusedMultiplyAdd_submodule.hpp"
 #include "FPU_MinMax_submodule.hpp"
 #include "FPU_Mul_submodule.hpp"
+#include "FPU_Utils.hpp"
 #include "sysc/communication/sc_signal.h"
 #include "sysc/kernel/sc_module.h"
 #include <systemc>
@@ -198,13 +199,25 @@ SC_MODULE(FPU) {
   void update() {
 
     // FPU update thread sets inputs and enable signals for submodules
-    // using helper functions
     while (true) {
       wait();
       route_inputs();
       set_enables();
     }
   }
+
+  // Wrapper functions to comply with assignment demands
+  uint32_t getPositiveInf() {
+    return fpu_utils::getPositiveInf(sizeExponent, sizeMantissa);
+  }
+
+  uint32_t getNegativeInf() {
+    return fpu_utils::getNegativeInf(sizeExponent, sizeMantissa);
+  }
+
+  double getMax() { return fpu_utils::getMax(sizeExponent, sizeMantissa); }
+
+  double getMin() { return fpu_utils::getMin(sizeExponent, sizeMantissa); }
 };
 
 #endif

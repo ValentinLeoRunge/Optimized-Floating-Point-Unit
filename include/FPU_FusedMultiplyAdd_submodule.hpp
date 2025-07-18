@@ -78,69 +78,65 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     // extract normalized mantissa
     uint64_t bc_mantissa_normalized =
         (bc_mantissa >> size_mantissa) & mantissa_mask;
-/*
-    uint32_t a_bits = r1.read();
-    uint32_t b_bits = r2.read();
-    uint32_t c_bits = r3.read();
+    /*
+        uint32_t a_bits = r1.read();
+        uint32_t b_bits = r2.read();
+        uint32_t c_bits = r3.read();
 
-    // TODO: FMA calc
+        // TODO: FMA calc
 
-    bool b_sign = (b_bits >> 31) & 0x1;
-    bool c_sign = (c_bits >> 31) & 0x1;
+        bool b_sign = (b_bits >> 31) & 0x1;
+        bool c_sign = (c_bits >> 31) & 0x1;
 
-    uint32_t b_exponent = (b_bits << 1);
-    b_exponent >>= (size_mantissa + 1);
+        uint32_t b_exponent = (b_bits << 1);
+        b_exponent >>= (size_mantissa + 1);
 
-    uint32_t c_exponent = (c_bits << 1);
-    c_exponent >>= (size_mantissa + 1);
+        uint32_t c_exponent = (c_bits << 1);
+        c_exponent >>= (size_mantissa + 1);
 
-    uint64_t b_mantissa = (b_bits << (size_exponent + 1));
-    b_mantissa >>= (size_exponent + 1);
-    b_mantissa |= (1u << size_mantissa);
+        uint64_t b_mantissa = (b_bits << (size_exponent + 1));
+        b_mantissa >>= (size_exponent + 1);
+        b_mantissa |= (1u << size_mantissa);
 
-    uint64_t c_mantissa = (c_bits << (size_exponent + 1));
-    c_mantissa >>= (size_exponent + 1);
-    c_mantissa |= (1u << size_mantissa);
+        uint64_t c_mantissa = (c_bits << (size_exponent + 1));
+        c_mantissa >>= (size_exponent + 1);
+        c_mantissa |= (1u << size_mantissa);
 
-    // TODO 1: Multi r2 and r3
-    // TODO 1.1: vorzeichen berechnen
-    bool bc_sign = b_sign ^ c_sign;
-    // TODO 1.2: exponenten berechnen
-    uint32_t bias = (1 << (size_exponent - 1)) - 1;
-    uint32_t bc_exponent = b_exponent + c_exponent - bias;
-    // TODO 1.3: mantissen berechnen
-    uint64_t bc_mantissa = b_mantissa * c_mantissa;
+        // TODO 1: Multi r2 and r3
+        // TODO 1.1: vorzeichen berechnen
+        bool bc_sign = b_sign ^ c_sign;
+        // TODO 1.2: exponenten berechnen
+        uint32_t bias = (1 << (size_exponent - 1)) - 1;
+        uint32_t bc_exponent = b_exponent + c_exponent - bias;
+        // TODO 1.3: mantissen berechnen
+        uint64_t bc_mantissa = b_mantissa * c_mantissa;
 
-    bc_mantissa = 0x900000ULL * 0x880000ULL;
-    printf("before nom mant: 0x%llx\n", (bc_mantissa));
+        bc_mantissa = 0x900000ULL * 0x880000ULL;
+        printf("before nom mant: 0x%llx\n", (bc_mantissa));
 
-    // normalize mantissa and adjust exponent
-    if (bc_mantissa & (1ULL << (2 * size_mantissa))) {
-      bc_mantissa >>= 1;
-      bc_exponent++;
-    }
+        // normalize mantissa and adjust exponent
+        if (bc_mantissa & (1ULL << (2 * size_mantissa))) {
+          bc_mantissa >>= 1;
+          bc_exponent++;
+        }
 
-    bc_mantissa =
-        (bc_mantissa >> size_mantissa);
-*/
+        bc_mantissa =
+            (bc_mantissa >> size_mantissa);
+    */
 
-
-
-
-/*
-    int mantissa_width = 2 * size_mantissa + 1;
-    int shiftCounter = 0;
-    while ((bc_mantissa >> (mantissa_width) & 1) == 0 && bc_mantissa != 0) {
-      bc_mantissa <<= 1;
-      shiftCounter++;
-    }
-    bc_mantissa <<= 1;
-    bc_exponent -= shiftCounter;
-    if (bc_exponent >= ((1u << size_exponent) - 1)) {
-      overflow.write(true);
-    }
-*/
-
+    /*
+        int mantissa_width = 2 * size_mantissa + 1;
+        int shiftCounter = 0;
+        while ((bc_mantissa >> (mantissa_width) & 1) == 0 && bc_mantissa != 0) {
+          bc_mantissa <<= 1;
+          shiftCounter++;
+        }
+        bc_mantissa <<= 1;
+        bc_exponent -= shiftCounter;
+        if (bc_exponent >= ((1u << size_exponent) - 1)) {
+          overflow.write(true);
+        }
+    */
 
     printf("Mul\n");
     printf("b:\n");

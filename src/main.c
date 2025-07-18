@@ -1,18 +1,13 @@
-// given includes
-#include <errno.h>
-#include <stdio.h>
-#include <stdlib.h>
-
-// own includes Kai
 #include "../include/simulation.hpp"
+#include <cstdint>
+#include <ctype.h>
+#include <errno.h>
 #include <getopt.h>
 #include <stdint.h>
-#include <systemc.h>
-
-// own includes Takeru
-#include <ctype.h>
-#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <systemc.h>
 
 // c++ function from simulation.cpp
 extern struct Result run_simulation(uint32_t cylces, const char *tracefile,
@@ -296,29 +291,32 @@ int sc_main(int argc, char *argv[]) {
   // submodule test block
   struct Request testRequests[3];
 
-  // 2*2
-  testRequests[0].r1 = 0b01000000000000000000000000000000;
-  testRequests[0].r2 = 0b01000000000000000000000000000000;
+  uint8_t sizeE = 8;
+  uint8_t sizeM = 23;
+
+  // INF*0=nan
+  testRequests[0].r1 = 0b01111111100000000000000000000000;
+  testRequests[0].r2 = 0;
   testRequests[0].r3 = 0;
   testRequests[0].ro = 0;
   testRequests[0].op = 10;
 
-  // 2*3
-  testRequests[1].r1 = 0b01000000000000000000000000000000;
-  testRequests[1].r2 = 0b01000000010000000000000000000000;
+  // nan*0=0
+  testRequests[1].r1 = 0b11111111111111111111111111111111;
+  testRequests[1].r2 = 0;
   testRequests[1].r3 = 0;
   testRequests[1].ro = 0;
   testRequests[1].op = 10;
 
-  // 2.5 * 2.5
-  testRequests[2].r1 = 0b01000000001000000000000000000000;
-  testRequests[2].r2 = 0b01000000001000000000000000000000;
+  // 5*nan=nan
+  testRequests[2].r1 = 0b01000000101000000000000000000000;
+  testRequests[2].r2 = 0b11111111111111111111111111111111;
   testRequests[2].r3 = 0;
   testRequests[2].ro = 0;
   testRequests[2].op = 10;
 
   struct Result testResult =
-      run_simulation(10, "bla", 8, 23, 1, 3, testRequests);
+      run_simulation(10, "bla", sizeE, sizeM, 1, 3, testRequests);
 
   exit(0);
 

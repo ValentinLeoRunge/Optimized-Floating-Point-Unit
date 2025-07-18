@@ -9,6 +9,12 @@
 using namespace sc_core;
 using namespace sc_dt;
 
+// helper functions
+using fpu_utils::getNan;
+using fpu_utils::isInf;
+using fpu_utils::isNan;
+using fpu_utils::isZero;
+
 SC_MODULE(FPU_MUL_SUBMODULE) {
 
   // inputs
@@ -58,7 +64,8 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
     // 3) x * NAN = NAN
 
     // any infinity multiplied by zero is nan
-    if ((isInf(a, size_exponent, size_mantissa) && isZero(b)) || ((isInf(b, size_exponent, size_mantissa) && isZero(a))) {
+    if ((isInf(a, size_exponent, size_mantissa) && isZero(b)) ||
+        (isInf(b, size_exponent, size_mantissa) && isZero(a))) {
       nan.write(true);
       ro.write(getNan());
       return;
