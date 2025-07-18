@@ -147,13 +147,20 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
     inexact.write(0);
     nan.write(0);
 
-    // printf(">------------------------------\nResult calculation in Min/Max "
-    //        "submodule:\n");
-    // printf("Sign: %u, Exponent: %u, Mantissa: %u\n", ro_sign, ro_exponent,
-    //        ro_mantissa_normalized);
-    // printf("Result as bit pattern (uint32_t): %u\n", res);
+    uint32_t res_sign = (res >> (size_exponent + size_mantissa)) & 1;
+    uint32_t res_exp = (res >> size_mantissa) & ((1u << size_exponent) - 1);
+    uint32_t res_mantissa = res & ((1u << size_mantissa) - 1);
+
+
+
+
+    printf(">------------------------------\nResult calculation in Min/Max " 
+      "submodule:\n");
+    printf("Sign: %u, Exponent: %u, Mantissa: %u\n", res_sign, res_exp,
+            res_mantissa);
+     printf("Result as bit pattern (uint32_t): %u\n", res);
     // printf("Result as float: %f\n", ro_result_float);
-    // printf(">------------------------------\n");
+     printf(">------------------------------\n");
 
     ro.write(res);
   }
