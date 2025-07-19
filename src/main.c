@@ -299,6 +299,68 @@ char *trim_whitespaces(char *str) {
   return str;
 }
 
+// helper function to determine validity of input lines
+bool parse_request_line(const char *line, const char *file_path,
+                        int line_counter, struct Request *req,
+                        uint8_t size_exponent, uint8_t size_mantissa) {
+
+  char buffer[256];
+  strncpy(buffer, line, sizeof(buffer));
+  buffer[sizeof(buffer) - 1] = '\0';
+
+  bool is_empty = true;
+  for (char *c = buffer; *c != '\0'; c++) {
+    if (*c != ' ' && *c != '\n' && *c != '\t') {
+      is_empty = false;
+      break;
+    }
+  }
+
+  if (is_empty) {
+    printf("Empty line %d in %s\n", line_counter, file_path);
+    return true;
+  }
+
+  // parameters: opcode, r1, r2, and r3
+  char *parameters[4] = {NULL, NULL, NULL, NULL};
+  int counter = 0;
+
+  // read line into array of parameters
+  char *parameter = strtok(buffer, ",");
+  while (parameter != NULL && counter < 4) {
+    parameters[counter++] = trim_whitespaces(parameter);
+    parameter = strtok(NULL, ",");
+  }
+
+  // ensure opcode, and at least the first two parameters are given
+  if (!parameters[0] || !parameters[1] || !parameters[2]) {
+    fprintf(stderr, "Missing parameter: %s line %d.\n", file_path,
+            line_counter);
+    return false;
+  }
+
+  // ensure fma operations have all three parameters set
+  uint8_t op = get_opcode(parameters[0]);
+
+  if (op == 15 && (!parameters[3] || strlen(parameters[3]) == 0)) {
+    fprintf(stderr, "FMA needs 3 operands: %s line %d.\n", file_path,
+            line_counter);
+    return false;
+  }
+
+  if (req) {
+    req->op = op;
+    req->r1 = get_operand(parameters[1], size_exponent, size_mantissa);
+    req->r2 = get_operand(parameters[2], size_exponent, size_mantissa);
+    req->r3 = parameters[3]
+                  ? get_operand(parameters[3], size_exponent, size_mantissa)
+                  : 0;
+    req->ro = 0;
+  }
+
+  return true;
+}
+
 int sc_main(int argc, char *argv[]) {
 
   const char *progname = argv[0];
@@ -390,88 +452,56 @@ int sc_main(int argc, char *argv[]) {
     exit(EXIT_FAILURE);
   }
 
-  uint32_t current_request = 0;
   char buffer[256];
-  struct Request requests[128];
 
+  // check for contents, skip header
   if (!fgets(buffer, sizeof(buffer), input_file)) {
     fprintf(stderr, "\nMissing header line: %s\n", file_path);
     fclose(input_file);
     exit(EXIT_FAILURE);
   }
 
-  // line counter for debugging and error messages
-  int line = 0;
+  // line counter for debugging
+  uint32_t line_counter = 1;
 
+  // count number of requests and check if they're valid
   while (fgets(buffer, sizeof(buffer), input_file)) {
-    line++;
-
-    if (current_request >= 128) {
-      fprintf(stderr, "\nLimit of requests reached -Takeru");
+    printf("Checking line %d\n", line_counter);
+    if (!parse_request_line(buffer, file_path, line_counter, NULL,
+                            size_exponent, size_mantissa)) {
       fclose(input_file);
       exit(EXIT_FAILURE);
     }
-
-    int empty = 1; // skip if empty
-    for (char *p = buffer; *p != '\0'; p++) {
-      if (*p != ' ' && *p != '\n' && *p != '\t') {
-        empty = 0;
-        break;
-      }
-    }
-    if (empty)
-      continue;
-
-    char *parameter =
-        strtok(buffer, ","); // parameter refers to either op, r1,r2,r3
-    char *parameters[4] = {NULL, NULL, NULL, NULL};
-    int counter = 0;
-    while (parameter != NULL &&
-           counter < 4) { // splitting the line into an array of parameters,
-      parameters[counter] = trim_whitespaces(parameter);
-      parameter = strtok(NULL, ",");
-      counter++;
-    }
-
-    // ensure opcode, and at least the first two parameters are given
-    if (counter < 3 || !parameters[0] || !parameters[1] || !parameters[2]) {
-      fprintf(stderr, "Missing parameter: %s line %d.\n", file_path, ++line);
-      fclose(input_file);
-      exit(EXIT_FAILURE);
-    }
-
-    // ensure fma operations have all three parameters set
-    uint8_t op = get_opcode(parameters[0]);
-
-    if (op == 15 && (!parameters[3] || strlen(parameters[3]) == 0)) {
-      fprintf(stderr, "FMA needs 3 operands: %s line %d.\n", file_path, ++line);
-      fclose(input_file);
-      exit(EXIT_FAILURE);
-    }
-
-    requests[current_request].op = op;
-    // printf("parameter1 = %s", parameters[1]);
-    requests[current_request].r1 =
-        get_operand(parameters[1], size_exponent, size_mantissa);
-    // printf("parameter2 = %s", parameters[2]);
-    requests[current_request].r2 =
-        get_operand(parameters[2], size_exponent, size_mantissa);
-
-    if (parameters[3]) {
-      // printf("parameter3 = %s", parameters[3]);
-      requests[current_request].r3 =
-          get_operand(parameters[3], size_exponent, size_mantissa);
-    } else {
-      requests[current_request].r3 = 0;
-    }
-
-    requests[current_request].ro = 0;
-    current_request++;
+    line_counter++;
   }
 
+  // allocate appropriately sized Request array
+  struct Request *requests =
+      (struct Request *)malloc(sizeof(struct Request) * line_counter);
+  if (!requests) {
+    fprintf(stderr, "\nMemory allocation of requests array failed\n");
+    fclose(input_file);
+    exit(EXIT_FAILURE);
+  }
+
+  // rewind file, skip header, reset line counter
+  rewind(input_file);
+  fgets(buffer, sizeof(buffer), input_file);
+  line_counter = 1;
+
+  // read lines into Request array
+  while (fgets(buffer, sizeof(buffer), input_file)) {
+    printf("Parsing line %d into Request array\n", line_counter);
+    parse_request_line(buffer, file_path, line_counter,
+                       &requests[line_counter - 1], size_exponent,
+                       size_mantissa);
+    line_counter++;
+  }
+
+  // Run the simulation and print returned Result struct
   struct Result result =
       run_simulation(cycles, tf, size_exponent, size_mantissa, round_mode,
-                     current_request, requests);
+                     --line_counter, requests);
 
   printf("\n");
   printf("<>--------------------------------<>\n");
@@ -484,5 +514,5 @@ int sc_main(int argc, char *argv[]) {
   printf("Nans: %u\n", result.nans);
   printf("<>--------------------------------<>\n");
 
-  return EXIT_SUCCESS;
+  exit(EXIT_SUCCESS);
 }
