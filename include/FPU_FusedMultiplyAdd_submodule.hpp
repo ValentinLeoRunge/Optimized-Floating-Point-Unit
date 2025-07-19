@@ -36,7 +36,10 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
       return;
     }
 
-    printf("\n-----------------------------------------------------------------------\n");
+
+    printf("\n----------------------------------------------------------------------------\n");
+    printf("logging whats happening in the FMA");
+    printf("\n----------------------------------------------------------------------------\n");
 
     uint32_t a_bits = r1.read();
     uint32_t b_bits = r2.read();
@@ -59,6 +62,55 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     uint64_t c_mantissa_explicit = (1ULL << size_mantissa) | c_mantissa;
     uint64_t b_mantissa_explicit = (1ULL << size_mantissa) | b_mantissa;
 
+    printf("Starting the Multiplication of b and c\n");
+
+    printf("\n");
+
+    printf("Reading The Inputs b and c\n");
+    printf("b:\n");
+    //THIS IS JUST FOR TESTING
+    float b_initial;
+    std::memcpy(&b_initial, &b_bits, sizeof(float));
+    //________________________
+    printf("input float: %f\n", b_initial);
+    printf("sign as dec: %u\n", b_sign);
+    printf("expo as dec: %u\n", b_exponent);
+    printf("mant as dec: %u\n", b_mantissa);
+    printf("mant with leading 1 as dec: %u\n", b_mantissa_explicit);
+    //THIS IS JUST FOR TESTING
+    uint32_t b_read =    (b_sign << 31) |
+                         ((b_exponent & exponent_mask) << size_mantissa) |
+                         (b_mantissa_explicit & mantissa_mask);
+    float b_read_float;
+    std::memcpy(&b_read_float, &b_read, sizeof(float));
+    //________________________
+    printf("read float: %f\n", b_read_float);
+
+    printf("\n");
+
+    printf("c:\n");
+    //THIS IS JUST FOR TESTING
+    float c_initial;
+    std::memcpy(&c_initial, &c_bits, sizeof(float));
+    //________________________
+    printf("input float: %f\n", c_initial);
+    printf("sign as dec: %u\n", c_sign);
+    printf("expo as dec: %u\n", c_exponent);
+    printf("mant as dec: %u\n", c_mantissa);
+    printf("mant with leading 1 as dec: %u\n", c_mantissa_explicit);
+    //THIS IS JUST FOR TESTING
+    uint32_t c_read =    (c_sign << 31) |
+                         ((c_exponent & exponent_mask) << size_mantissa) |
+                         (c_mantissa_explicit & mantissa_mask);
+    float c_read_float;
+    std::memcpy(&c_read_float, &c_read, sizeof(float));
+    //________________________
+    printf("read float: %f\n", c_read_float);
+
+    printf("\n");
+
+    printf("Calculating the Result: \n");
+
     // determine sign
     uint8_t bc_sign = c_sign ^ b_sign;
 
@@ -67,9 +119,9 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
 
     // calculate mantissa
     uint64_t bc_mantissa = c_mantissa_explicit * b_mantissa_explicit;
-    printf("mant c expl: %llu\n", (c_mantissa));
-    printf("mant b expl: %llu\n", (b_mantissa));
-    printf("before nom mant: %llu\n", (bc_mantissa));
+    //printf("mant c expl: %llu\n", (c_mantissa));
+    //printf("mant b expl: %llu\n", (b_mantissa));
+    //printf("before nom mant: %llu\n", (bc_mantissa));
 
 
     // normalize mantissa and adjust exponent
@@ -143,20 +195,11 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
         }
     */
 
-    printf("Mul\n");
-    printf("b:\n");
-    printf("sign: %u\n", b_sign);
-    printf("expo: %u\n", b_exponent);
-    printf("mant: %u\n", b_mantissa_explicit);
-    printf("c:\n");
-    printf("sign: %u\n", c_sign);
-    printf("expo: %u\n", c_exponent);
-    printf("mant: %u\n", c_mantissa_explicit);
-
-    printf("result:\n");
-    printf("sign: %u\n", bc_sign);
-    printf("expo: %u\n", bc_exponent);
-    printf("mant: %llu\n", bc_mantissa_normalized);
+    printf("b*c:\n");
+    printf("sign as dec: %u\n", bc_sign);
+    printf("expo as dec: %u\n", bc_exponent);
+    printf("mant as dec: %llu\n", bc_mantissa);
+    printf("mant normalized as dec: %llu\n", bc_mantissa_normalized);
 
     uint32_t bc_result = (bc_sign << 31) |
                          ((bc_exponent & exponent_mask) << size_mantissa) |
@@ -168,6 +211,11 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     printf("Result as float: %f\n", bc_result_float);
 
     // TODO 2 Add
+
+    printf("\n");
+    printf("Starting the Addition of a and bc");
+    printf("\n");
+
     // bc_sign
     // bc_exponent
     // bc_mantissa
@@ -178,15 +226,37 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
 
     uint32_t a_mantissa = (a_bits << (size_exponent + 1));
     a_mantissa >>= (size_exponent + 1);
-    a_mantissa |= (1u << size_mantissa);
+
+    uint64_t a_mantissa_explicit = (1ULL << size_mantissa) | a_mantissa;
+
+    printf("Reading The Input a\n");
+    printf("a:\n");
+    //THIS IS JUST FOR TESTING
+    float a_initial;
+    std::memcpy(&a_initial, &a_bits, sizeof(float));
+    //________________________
+    printf("input float: %f\n", a_initial);
+    printf("sign as dec: %u\n", a_sign);
+    printf("expo as dec: %u\n", a_exponent);
+    printf("mant as dec: %u\n", a_mantissa);
+    printf("mant with leading 1 as dec: %u\n", a_mantissa_explicit);
+    //THIS IS JUST FOR TESTING
+    uint32_t a_read =    (a_sign << 31) |
+                         ((a_exponent & exponent_mask) << size_mantissa) |
+                         (a_mantissa_explicit & mantissa_mask);
+    float a_read_float;
+    std::memcpy(&a_read_float, &a_read, sizeof(float));
+    //________________________
+    printf("read float: %f\n", a_read_float);
+
+    printf("\n");
+    printf("Calculating the Result:\n");
 
     // TODO 2.1 make Exponents equal
     uint32_t ro_exponent;
 
     if (a_exponent < bc_exponent) {
-      printf("a mant before exp equals: %u\n", a_mantissa);
-      a_mantissa >>= (bc_exponent - a_exponent);      //TODO: the issue is how a mantissa is read
-      printf("a mant before exp equals: %u\n", a_mantissa);
+      a_mantissa_explicit >>= (bc_exponent - a_exponent);
       a_exponent = bc_exponent;
       ro_exponent = a_exponent;
       inexact.write(true);
@@ -200,28 +270,24 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     bool ro_sign;
     uint64_t ro_mantissa;
     if (a_sign == bc_sign) {
-      ro_mantissa = a_mantissa + bc_mantissa_normalized;
-      printf("check\n");
-      printf("%u + %u = %u\n", a_mantissa, bc_mantissa_normalized, ro_mantissa);
+      ro_mantissa = a_mantissa_explicit + bc_mantissa_normalized;
       ro_sign = a_sign;
     } else {
       if (a_mantissa > bc_mantissa_normalized) {
-        ro_mantissa = a_mantissa - bc_mantissa_normalized;
+        ro_mantissa = a_mantissa_explicit - bc_mantissa_normalized;
         ro_sign = a_sign;
       } else {
-        ro_mantissa = bc_mantissa_normalized - a_mantissa;
+        ro_mantissa = bc_mantissa_normalized - a_mantissa_explicit;
         ro_sign = bc_sign;
       }
     }
     // TODO 2.3 normalize result
     // normalize 64 bit number
 
-printf("\n");
-
-    printf("unnormalized res\n");
-    printf("sign: %u\n", ro_sign);
-    printf("expo: %u\n", ro_exponent);
-    printf("mant: %u\n", ro_mantissa);
+    printf("Unnormalized res:\n");
+    printf("sign as dec: %u\n", ro_sign);
+    printf("expo as dec: %u\n", ro_exponent);
+    printf("mant as dec: %u\n", ro_mantissa);
 
     uint32_t ro_result1 = (ro_sign << 31) |
                          (ro_exponent << size_mantissa) |
@@ -246,26 +312,20 @@ printf("\n");
     ro_exponent -= shiftCounter;
   */
 
-    printf("%u", ro_mantissa);
+
+    //TODO Test this part: its probably causing trouble
     if ((ro_mantissa >> (size_mantissa*2)) == 0){
-      printf("check2");
+      printf("Error causing part\n\n");
       ro_exponent++;
     }
 
     uint32_t ro_mantissa_final = ro_mantissa >> 32;
     bool lastBit = (ro_mantissa << (size_mantissa - 1)) >> 63;
 
-    printf("\n");
-
-    printf("+ a:\n");
-    printf("sign: %u\n", a_sign);
-    printf("expo: %u\n", a_exponent);
-    printf("mant: %u\n", a_mantissa);
-
-    printf("result:\n");
-    printf("sign: %u\n", ro_sign);
-    printf("expo: %u\n", ro_exponent);
-    printf("mant: %llu\n", ro_mantissa_final);
+    printf("Normalized Result:\n");
+    printf("sign as dec: %u\n", ro_sign);
+    printf("expo as dec: %u\n", ro_exponent);
+    printf("mant as dec: %llu\n", ro_mantissa_final);
 
     uint32_t ro_result = (ro_sign << 31) |
                          (ro_exponent << size_mantissa) |
@@ -303,6 +363,24 @@ printf("\n");
         ro_mantissa_final += 1;
       }
     }
+    printf("Rounded Result:\n");
+    printf("sign as dec: %u\n", ro_sign);
+    printf("expo as dec: %u\n", ro_exponent);
+    printf("mant as dec: %llu\n", ro_mantissa_final);
+
+    uint32_t rounded_ro_result = (ro_sign << 31) |
+                         (ro_exponent << size_mantissa) |
+                         (ro_mantissa_final);
+
+    float rounded_ro_result_float;
+    std::memcpy(&rounded_ro_result_float, &rounded_ro_result, sizeof(float));
+
+    printf("Result as float: %f\n", rounded_ro_result_float);
+
+    printf("\n----------------------------------------------------------------------------\n");
+    printf("FMA finished");
+    printf("\n----------------------------------------------------------------------------\n");
+
   }
 };
 
