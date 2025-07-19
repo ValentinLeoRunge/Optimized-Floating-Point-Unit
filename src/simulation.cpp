@@ -55,14 +55,16 @@ Result run_simulation(uint32_t cycles, const char *tracefile,
     op_sig.write(requests[i].op);
 
     // DEBUG PRINT: input signals
-    float r1_float, r2_float;
+    float r1_float, r2_float, r3_float;
     std::memcpy(&r1_float, &requests[i].r1, sizeof(float));
     std::memcpy(&r2_float, &requests[i].r2, sizeof(float));
+    std::memcpy(&r3_float, &requests[i].r3, sizeof(float));
 
     printf("\n");
     printf("Simulating cycle %d\n", i);
     printf("Simulation is writing signals:\n");
-    printf("> r1: %f, r2: %f, op: %d.\n", r1_float, r2_float, requests[i].op);
+    printf("> r1: %f, r2: %f, r3: %f, op: %d.\n", r1_float, r2_float, r3_float,
+           requests[i].op);
 
     // DEBUG PRINT
     printf("Simulation is advancing one clock cycle.\n");
@@ -92,7 +94,7 @@ Result run_simulation(uint32_t cycles, const char *tracefile,
     std::memcpy(&ro_result_float, &ro_sig.read(), sizeof(float));
 
     printf("Request %d: >--------------------------------\n", i);
-    printf("r1: %f, r2: %f\n", r1_float, r2_float);
+    printf("r1: %f, r2: %f, r3: %f\n", r1_float, r2_float, r3_float);
     printf("Result as bit pattern (uint32_t): %u\n", ro_sig.read());
     printf("Result as float: %f\n", ro_result_float);
     printf(">--------------------------------------------\n");
