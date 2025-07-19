@@ -7,6 +7,13 @@
 using namespace sc_core;
 using namespace sc_dt;
 
+// helper functions
+using fpu_utils::getNan;
+using fpu_utils::isInf;
+using fpu_utils::isNan;
+using fpu_utils::isZero;
+
+
 SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
 
   // inputs
@@ -36,6 +43,41 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
       return;
     }
 
+    zero.write(false);
+    sign.write(false);
+    overflow.write(false);
+    underflow.write(false);
+    inexact.write(false);
+    nan.write(false);
+
+
+    // handle special multiplication cases:
+    // 1) INF * 0 = NAN
+    // 2) x * 0 = 0
+    // 3) x * NAN = NAN
+
+    // any infinity multiplied by zero is nan
+    if ((isInf(a, size_exponent, size_mantissa) && isZero(b)) ||
+        (isInf(b, size_exponent, size_mantissa) && isZero(a))) {
+      nan.write(true);
+      ro.write(getNan());
+      return;
+        }
+
+    // any multiplication with 0 is 0
+    if (isZero(a) || isZero(b)) {
+      zero.write(true);
+      ro.write(0);
+      return;
+    }
+
+    // any multiplication with nan is nan
+    if (isNan(a, size_exponent, size_mantissa) ||
+        isNan(b, size_exponent, size_mantissa)) {
+      nan.write(true);
+      ro.write(getNan());
+      return;
+    }
 
     printf("\n----------------------------------------------------------------------------\n");
     printf("logging whats happening in the FMA");
@@ -391,6 +433,7 @@ printf("\n");
     printf("FMA finished");
     printf("\n----------------------------------------------------------------------------\n");
 
+    ro.write(rounded_ro_result);
   }
 };
 
