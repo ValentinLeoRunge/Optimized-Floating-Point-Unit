@@ -49,13 +49,20 @@ Result run_simulation(uint32_t cycles, const char *tracefile,
   // iteratively set input signals and read output signals
   for (uint32_t i = 0; i < max_iterations; i++) {
 
-    // DEBUG PRINT
-    printf("\nSimulation is writing signals.\n");
-
     r1_sig.write(requests[i].r1);
     r2_sig.write(requests[i].r2);
     r3_sig.write(requests[i].r3);
     op_sig.write(requests[i].op);
+
+    // DEBUG PRINT: input signals
+    float r1_float, r2_float;
+    std::memcpy(&r1_float, &requests[i].r1, sizeof(float));
+    std::memcpy(&r2_float, &requests[i].r2, sizeof(float));
+
+    printf("\n");
+    printf("Simulating cycle %d\n", i);
+    printf("Simulation is writing signals:\n");
+    printf("> r1: %f, r2: %f, op: %d.\n", r1_float, r2_float, requests[i].op);
 
     // DEBUG PRINT
     printf("Simulation is advancing one clock cycle.\n");
@@ -81,10 +88,8 @@ Result run_simulation(uint32_t cycles, const char *tracefile,
     requests[i].ro = ro_sig.read();
 
     // DEBUG PRINT: inputs and outputs of FPU calculation
-    float ro_result_float, r1_float, r2_float;
+    float ro_result_float;
     std::memcpy(&ro_result_float, &ro_sig.read(), sizeof(float));
-    std::memcpy(&r1_float, &r1_sig.read(), sizeof(float));
-    std::memcpy(&r2_float, &r2_sig.read(), sizeof(float));
 
     printf("Request %d: >--------------------------------\n", i);
     printf("r1: %f, r2: %f\n", r1_float, r2_float);
@@ -93,6 +98,5 @@ Result run_simulation(uint32_t cycles, const char *tracefile,
     printf(">--------------------------------------------\n");
   }
 
-  // return result struct
   return result;
 }

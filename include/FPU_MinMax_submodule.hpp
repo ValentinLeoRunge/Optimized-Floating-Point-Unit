@@ -7,9 +7,14 @@
 #include <cstdint>
 #include <stdint.h>
 #include <systemc>
+#include "FPU_Utils.hpp"
 
 using namespace sc_core;
 using namespace sc_dt;
+
+using fpu_utils::isZero;
+using fpu_utils::isNan;
+using fpu_utils::mapping_helper;
 
 SC_MODULE(FPU_MINMAX_SUBMODULE) {
 
@@ -25,27 +30,17 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
   // IEEE 754 format paramters
   uint8_t size_exponent, size_mantissa, round_mode;
 
-  // Helper function for mapping of float into lexicographically comparable
-  // numbers
-  uint32_t mapping_helper(uint32_t n) {
-    // positive IEEE 754 floats are correctly sorted by default
-    // negative floats however are in reversed order and "bigger", as their msb
-    // is 1 due to sign bit
-
-    // this method maps the values of the floats so that they can be
-    // lexicographically compared.
-    return (n & FLOAT_SIGN_MASK) ? ~n : (n ^ FLOAT_SIGN_MASK);
-  }
+  
 
   // Helper function to determine whether a number equals the representation of
   // NaN
-  bool nan_helper(uint32_t n) {
+  //bool nan_helper(uint32_t n) {
     // IEEE representation of NaN: sign egal, exponent all 1s, mantissa non zero
-    uint32_t exponent_mask = ((1u << size_exponent) - 1) << size_mantissa;
-    uint32_t mantissa_mask = (1u << size_mantissa) - 1;
+  //  uint32_t exponent_mask = ((1u << size_exponent) - 1) << size_mantissa;
+  //  uint32_t mantissa_mask = (1u << size_mantissa) - 1;
 
-    return ((n & exponent_mask) == exponent_mask) && (n & mantissa_mask);
-  }
+  //  return ((n & exponent_mask) == exponent_mask) && (n & mantissa_mask);
+  //}
 
   SC_HAS_PROCESS(FPU_MINMAX_SUBMODULE);
 
@@ -63,13 +58,16 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
       return;
     }
 
+    // DEBUG PRINT
+    printf("Min/Max module has been activated.\n");
+
     // read inputs
     uint32_t a_bits = r1.read();
     uint32_t b_bits = r2.read();
 
     // edge case: either a, b or both are NaN
-    bool a_nan = nan_helper(a_bits);
-    bool b_nan = nan_helper(b_bits);
+    bool a_nan = isNan(a_bits, size_exponent, size_mantissa);
+    bool b_nan = isNan(b_bits, size_exponent, size_mantissa);
 
     // nan handling
     if (a_nan && b_nan) {
@@ -90,7 +88,7 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
       underflow.write(0);
       inexact.write(0);
 
-      zero.write(b_bits != 0);
+      zero.write(isZero(b_bits));
 
       if (b_bits & FLOAT_SIGN_MASK) {
         sign.write(1);
@@ -107,7 +105,7 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
       underflow.write(0);
       inexact.write(0);
 
-      zero.write(a_bits != 0);
+      zero.write(isZero(a_bits));
 
       if (a_bits & FLOAT_SIGN_MASK) {
         sign.write(1);
@@ -137,7 +135,7 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
     // write result in ro
 
     // set flags
-    zero.write(res != 0);
+    zero.write(isZero(res));
 
     if (res & FLOAT_SIGN_MASK) {
       sign.write(1);
@@ -149,13 +147,20 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
     inexact.write(0);
     nan.write(0);
 
-    // printf(">------------------------------\nResult calculation in Min/Max "
-    //        "submodule:\n");
-    // printf("Sign: %u, Exponent: %u, Mantissa: %u\n", ro_sign, ro_exponent,
-    //        ro_mantissa_normalized);
-    // printf("Result as bit pattern (uint32_t): %u\n", res);
+    uint32_t res_sign = (res >> (size_exponent + size_mantissa)) & 1;
+    uint32_t res_exp = (res >> size_mantissa) & ((1u << size_exponent) - 1);
+    uint32_t res_mantissa = res & ((1u << size_mantissa) - 1);
+
+
+
+
+    printf(">------------------------------\nResult calculation in Min/Max " 
+      "submodule:\n");
+    printf("Sign: %u, Exponent: %u, Mantissa: %u\n", res_sign, res_exp,
+            res_mantissa);
+     printf("Result as bit pattern (uint32_t): %u\n", res);
     // printf("Result as float: %f\n", ro_result_float);
-    // printf(">------------------------------\n");
+     printf(">------------------------------\n");
 
     ro.write(res);
   }

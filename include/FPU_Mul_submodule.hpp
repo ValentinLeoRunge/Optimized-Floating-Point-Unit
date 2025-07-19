@@ -134,16 +134,10 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
     ro.write(ro_result);
 
     // DEBUG PRINT: Result of internal calculation
-    float ro_result_float;
-    std::memcpy(&ro_result_float, &ro_result, sizeof(float));
-
-    printf(">------------------------------\n");
     printf("Result calculation in Mul submodule:\n");
-    printf("Sign: %u, Exponent: %u, Mantissa: %u\n", ro_sign, ro_exponent,
+    printf("> Sign: %u, Exponent: %u, Mantissa: %u\n", ro_sign, ro_exponent,
            ro_mantissa_normalized);
-    printf("Result as bit pattern (uint32_t): %u\n", ro_result);
-    printf("Result as float: %f\n", ro_result_float);
-    printf(">------------------------------\n");
+    printf("> Result as bit pattern (uint32_t): %u\n", ro_result);
   }
 };
 
