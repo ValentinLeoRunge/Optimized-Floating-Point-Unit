@@ -300,9 +300,10 @@ char *trim_whitespaces(char *str) {
 }
 
 // helper function to determine validity of input lines
-bool parse_request_line(const char *line, const char *file_path,
-                        int line_counter, struct Request *req,
-                        uint8_t size_exponent, uint8_t size_mantissa) {
+// erroneus line returns -1, empty returns 0, and well formed returns 1
+int parse_request_line(const char *line, const char *file_path,
+                       int line_counter, struct Request *req,
+                       uint8_t size_exponent, uint8_t size_mantissa) {
 
   char buffer[256];
   strncpy(buffer, line, sizeof(buffer));
@@ -318,7 +319,7 @@ bool parse_request_line(const char *line, const char *file_path,
 
   if (is_empty) {
     printf("Empty line %d in %s\n", line_counter, file_path);
-    return true;
+    return 0;
   }
 
   // parameters: opcode, r1, r2, and r3
@@ -336,7 +337,7 @@ bool parse_request_line(const char *line, const char *file_path,
   if (!parameters[0] || !parameters[1] || !parameters[2]) {
     fprintf(stderr, "Missing parameter: %s line %d.\n", file_path,
             line_counter);
-    return false;
+    return -1;
   }
 
   // ensure fma operations have all three parameters set
@@ -345,7 +346,7 @@ bool parse_request_line(const char *line, const char *file_path,
   if (op == 15 && (!parameters[3] || strlen(parameters[3]) == 0)) {
     fprintf(stderr, "FMA needs 3 operands: %s line %d.\n", file_path,
             line_counter);
-    return false;
+    return -1;
   }
 
   if (req) {
@@ -358,7 +359,7 @@ bool parse_request_line(const char *line, const char *file_path,
     req->ro = 0;
   }
 
-  return true;
+  return 1;
 }
 
 int sc_main(int argc, char *argv[]) {
@@ -462,22 +463,32 @@ int sc_main(int argc, char *argv[]) {
   }
 
   // line counter for debugging
-  uint32_t line_counter = 1;
+  int line_counter = 1;
+
+  // empty line counter for correct requests array sizing
+  int empty_line_counter = 0;
 
   // count number of requests and check if they're valid
   while (fgets(buffer, sizeof(buffer), input_file)) {
     printf("Checking line %d\n", line_counter);
-    if (!parse_request_line(buffer, file_path, line_counter, NULL,
-                            size_exponent, size_mantissa)) {
+    int validity_check = parse_request_line(buffer, file_path, line_counter,
+                                            NULL, size_exponent, size_mantissa);
+    if (validity_check < 0) {
       fclose(input_file);
       exit(EXIT_FAILURE);
     }
+
+    if (validity_check == 0) {
+      empty_line_counter++;
+    }
+
     line_counter++;
   }
 
   // allocate appropriately sized Request array
-  struct Request *requests =
-      (struct Request *)malloc(sizeof(struct Request) * line_counter);
+  struct Request *requests = (struct Request *)malloc(
+      sizeof(struct Request) * (line_counter - empty_line_counter - 1));
+
   if (!requests) {
     fprintf(stderr, "\nMemory allocation of requests array failed\n");
     fclose(input_file);
@@ -488,20 +499,28 @@ int sc_main(int argc, char *argv[]) {
   rewind(input_file);
   fgets(buffer, sizeof(buffer), input_file);
   line_counter = 1;
+  int request_counter = 0;
 
   // read lines into Request array
   while (fgets(buffer, sizeof(buffer), input_file)) {
-    printf("Parsing line %d into Request array\n", line_counter);
-    parse_request_line(buffer, file_path, line_counter,
-                       &requests[line_counter - 1], size_exponent,
-                       size_mantissa);
+    int validity_check = parse_request_line(buffer, file_path, line_counter,
+                                            &requests[request_counter],
+                                            size_exponent, size_mantissa);
+
+    if (validity_check > 0) {
+      printf("Parsing line %d into Request array\n", line_counter);
+      request_counter++;
+    }
+
     line_counter++;
   }
 
   // Run the simulation and print returned Result struct
   struct Result result =
       run_simulation(cycles, tf, size_exponent, size_mantissa, round_mode,
-                     --line_counter, requests);
+                     line_counter - empty_line_counter - 1, requests);
+
+  free(requests);
 
   printf("\n");
   printf("<>--------------------------------<>\n");

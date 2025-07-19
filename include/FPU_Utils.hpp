@@ -32,12 +32,13 @@ double getMax(uint8_t sizeExponent, uint8_t sizeMantissa) {
 
   int effectiveExponent = exponent - bias;
 
-  //generate biggest mantissa: 0b1.111...1
+  // generate biggest mantissa: 0b1.111...1
   double mantissa = 2.0 - std::pow(2.0, -sizeMantissa);
   return std::ldexp(mantissa, effectiveExponent);
 }
 
-//There are two types of possible Min values, normalized and subnormal. As the subnormal Min is the we decided to opt for this.
+// There are two types of possible Min values, normalized and subnormal. As the
+// subnormal Min is the we decided to opt for this.
 double getMin(uint8_t sizeExponent, uint8_t sizeMantissa) {
   return std::ldexp(1.0, -(1 << (sizeExponent - 1)) - sizeMantissa + 1);
 }
@@ -65,7 +66,7 @@ uint32_t mapping_helper(uint32_t n) {
 
   // this method maps the values of the floats so that they can be
   // lexicographically compared.
-  return (n & FLOAT_SIGN_MASK) ? ~n : (n ^ FLOAT_SIGN_MASK);
+  // return (n & FLOAT_SIGN_MASK) ? ~n : (n ^ FLOAT_SIGN_MASK);
 }
 
 uint32_t getNan() { return 0x7F800001; }
