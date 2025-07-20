@@ -59,6 +59,8 @@ bool isInf(uint32_t number, uint8_t sizeExponent, uint8_t sizeMantissa) {
 
 // Helper function for mapping of float into lexicographically comparable
 // numbers
+const uint FLOAT_SIGN_MASK = 0x80000000;
+
 uint32_t mapping_helper(uint32_t n) {
   // positive IEEE 754 floats are correctly sorted by default
   // negative floats however are in reversed order and "bigger", as their msb
@@ -66,7 +68,7 @@ uint32_t mapping_helper(uint32_t n) {
 
   // this method maps the values of the floats so that they can be
   // lexicographically compared.
-  // return (n & FLOAT_SIGN_MASK) ? ~n : (n ^ FLOAT_SIGN_MASK);
+  return (n & FLOAT_SIGN_MASK) ? ~n : (n ^ FLOAT_SIGN_MASK);
 }
 
 uint32_t getNan() { return 0x7F800001; }

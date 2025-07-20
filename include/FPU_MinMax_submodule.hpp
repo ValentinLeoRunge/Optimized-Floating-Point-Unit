@@ -1,7 +1,7 @@
 #ifndef FPU_MINMAX_SUBMODULE_HPP
 #define FPU_MINMAX_SUBMODULE_HPP
 
-#define FLOAT_SIGN_MASK 0x80000000
+//#define FLOAT_SIGN_MASK 0x80000000
 
 #include "sysc/kernel/sc_module.h"
 #include <cstdint>
@@ -15,6 +15,7 @@ using namespace sc_dt;
 using fpu_utils::isZero;
 using fpu_utils::isNan;
 using fpu_utils::mapping_helper;
+using fpu_utils::FLOAT_SIGN_MASK;
 
 SC_MODULE(FPU_MINMAX_SUBMODULE) {
 
