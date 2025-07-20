@@ -296,6 +296,7 @@ int read_opcode(const char *str, uint8_t *reg, int line_counter,
             line_counter);
     return -1;
   } else if (opcode == 15) {
+    *reg = (uint8_t)opcode;
     return 1;
   }
 
