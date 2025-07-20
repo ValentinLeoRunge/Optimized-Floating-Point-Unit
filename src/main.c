@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/types.h>
 #include <systemc.h>
 
 // c++ function from simulation.cpp
@@ -201,12 +202,15 @@ uint32_t float_to_32_bit_register(uint8_t size_exponent, uint8_t size_mantissa,
 }
 
 // Helper funtion to convert parsed strings into correctly formatted 32 bits
-uint32_t get_operand(const char *str, uint8_t size_exponent,
-                     uint8_t size_mantissa) {
+// Returns false for invalid operands
+bool read_operand(const char *str, uint32_t *reg, int line_counter,
+                  const char *file_path, uint8_t size_exponent,
+                  uint8_t size_mantissa) {
 
   // empty string check
   if (str == NULL || strlen(str) == 0) {
-    return 0;
+    fprintf(stderr, "Empty operand in %s, line %d\n", file_path, line_counter);
+    return false;
   }
 
   char *next;
@@ -216,15 +220,18 @@ uint32_t get_operand(const char *str, uint8_t size_exponent,
     float val = strtof(str, &next);
 
     if (next == str || *next != '\0') {
-      fprintf(stderr, "invalid floating point value -Takeru\n");
-      exit(EXIT_FAILURE);
+      fprintf(stderr, "Invalid floating point value in %s, line %d\n",
+              file_path, line_counter);
+      return false;
     }
 
     uint32_t res;
     memcpy(&res, &val, sizeof(uint32_t));
 
     // convert into IEEE 754 standard and return
-    return float_to_32_bit_register(size_exponent, size_mantissa, val);
+    *reg = float_to_32_bit_register(size_exponent, size_mantissa, val);
+
+    return true;
   }
 
   // might be hex
@@ -232,40 +239,51 @@ uint32_t get_operand(const char *str, uint8_t size_exponent,
     unsigned long val = strtoul(str, &next, 16);
 
     if (next == str || *next != '\0') {
-      fprintf(stderr, "invalid hex value in operand -Takeru\n");
-      exit(1);
+      fprintf(stderr, "Invalid hexadecimal value in %s, line %d\n", file_path,
+              line_counter);
+      return false;
     }
+
     if (val > UINT32_MAX) {
-      fprintf(stderr, "hex operand ist too large -Takeru\n");
-      exit(1);
+      fprintf(stderr, "Hexadecimal value in %s, line %d, is too big\n",
+              file_path, line_counter);
+      return false;
     }
 
     // convert into IEEE 754 standard and return
-    return integer_to_32_bit_register(size_exponent, size_mantissa, val);
+    *reg = integer_to_32_bit_register(size_exponent, size_mantissa, val);
+    return true;
   }
 
   // might be decimal
   unsigned long tmp = strtoul(str, &next, 10);
   if (next == str || *next != '\0') {
-    fprintf(stderr, "Invalid decimal operand -Takeru\n");
-    exit(1);
+    fprintf(stderr, "Invalid decimal value in %s, line %d\n", file_path,
+            line_counter);
+    return false;
   }
 
   if (tmp > UINT32_MAX) {
-    fprintf(stderr, "one operand is too large -Takeru\n");
-    exit(1);
+    fprintf(stderr, "Decimal value in %s, line %d, is too big\n", file_path,
+            line_counter);
+    return false;
   }
 
   // convert into IEEE 754 standard and return
-  return integer_to_32_bit_register(size_exponent, size_mantissa, (int32_t)tmp);
+  *reg = integer_to_32_bit_register(size_exponent, size_mantissa, (int32_t)tmp);
+  return true;
 }
 
-// helper function used to parse opcodes
-uint8_t get_opcode(const char *str) {
+// Helper function used to parse opcodes
+// Returns -1 on error, 1 on opcode 15, and 0 for other valid codes
+int read_opcode(const char *str, uint8_t *reg, int line_counter,
+                const char *file_path) {
 
   // empty string check
   if (str == NULL || strlen(str) == 0) {
-    return 0;
+    fprintf(stderr, "No opcode given in %s, line %d\n", file_path,
+            line_counter);
+    return -1;
   }
 
   char *next;
@@ -274,11 +292,15 @@ uint8_t get_opcode(const char *str) {
   // validity check
   if (next == str || *next != '\0' || opcode < 8 || opcode == 11 ||
       opcode == 12 || opcode > 15) {
-    fprintf(stderr, "Invalid opcode: %lu\n", opcode);
-    exit(EXIT_FAILURE);
+    fprintf(stderr, "Invalid opcode '%lu' in %s, line %d\n", opcode, file_path,
+            line_counter);
+    return -1;
+  } else if (opcode == 15) {
+    return 1;
   }
 
-  return (uint8_t)opcode;
+  *reg = (uint8_t)opcode;
+  return 0;
 }
 
 char *trim_whitespaces(char *str) {
@@ -299,8 +321,8 @@ char *trim_whitespaces(char *str) {
   return str;
 }
 
-// helper function to determine validity of input lines
-// erroneus line returns -1, empty returns 0, and well formed returns 1
+// Helper function to determine validity of input lines
+// Erroneus line returns -1, empty returns 0, and well formed returns 1
 int parse_request_line(const char *line, const char *file_path,
                        int line_counter, struct Request *req,
                        uint8_t size_exponent, uint8_t size_mantissa) {
@@ -318,7 +340,10 @@ int parse_request_line(const char *line, const char *file_path,
   }
 
   if (is_empty) {
-    printf("Empty line %d in %s\n", line_counter, file_path);
+    if (!req) {
+      fprintf(stderr, "Empty line %d in %s\n", line_counter, file_path);
+    }
+
     return 0;
   }
 
@@ -335,27 +360,39 @@ int parse_request_line(const char *line, const char *file_path,
 
   // ensure opcode, and at least the first two parameters are given
   if (!parameters[0] || !parameters[1] || !parameters[2]) {
-    fprintf(stderr, "Missing parameter: %s line %d.\n", file_path,
+    fprintf(stderr, "Missing parameter in %s line %d.\n", file_path,
             line_counter);
     return -1;
   }
 
   // ensure fma operations have all three parameters set
-  uint8_t op = get_opcode(parameters[0]);
+  uint8_t op;
+  int op_check = read_opcode(parameters[0], &op, line_counter, file_path);
 
-  if (op == 15 && (!parameters[3] || strlen(parameters[3]) == 0)) {
-    fprintf(stderr, "FMA needs 3 operands: %s line %d.\n", file_path,
-            line_counter);
+  if (op_check > 0 && (!parameters[3] || strlen(parameters[3]) == 0)) {
+    fprintf(stderr, "FMA calculation needs 3 operands: %s line %d.\n",
+            file_path, line_counter);
+    return -1;
+  } else if (op_check < 0) {
     return -1;
   }
 
   if (req) {
-    req->op = op;
-    req->r1 = get_operand(parameters[1], size_exponent, size_mantissa);
-    req->r2 = get_operand(parameters[2], size_exponent, size_mantissa);
-    req->r3 = parameters[3]
-                  ? get_operand(parameters[3], size_exponent, size_mantissa)
-                  : 0;
+    bool r1_check = read_operand(parameters[1], &req->r1, line_counter,
+                                 file_path, size_exponent, size_mantissa);
+    bool r2_check = read_operand(parameters[2], &req->r2, line_counter,
+                                 file_path, size_exponent, size_mantissa);
+    bool r3_check = true;
+    if (parameters[3]) {
+      r3_check = read_operand(parameters[3], &req->r3, line_counter, file_path,
+                              size_exponent, size_mantissa);
+    }
+
+    if (!r1_check || !r2_check || !r3_check) {
+      return -1;
+    }
+
+    read_opcode(parameters[0], &req->op, line_counter, file_path);
     req->ro = 0;
   }
 
@@ -463,17 +500,22 @@ int sc_main(int argc, char *argv[]) {
   }
 
   // line counter for debugging
-  int line_counter = 1;
+  int line_counter = 2;
 
   // empty line counter for correct requests array sizing
   int empty_line_counter = 0;
 
   // count number of requests and check if they're valid
+  // operands themselves aren't checked here
+  // incorrect opcodes however will stop code in this loop
+  printf("\nCalculating request count, validating opcodes and operand "
+         "counts:\n");
   while (fgets(buffer, sizeof(buffer), input_file)) {
     printf("Checking line %d\n", line_counter);
     int validity_check = parse_request_line(buffer, file_path, line_counter,
                                             NULL, size_exponent, size_mantissa);
     if (validity_check < 0) {
+      printf("> Line %d failed\n", line_counter);
       fclose(input_file);
       exit(EXIT_FAILURE);
     }
@@ -482,12 +524,13 @@ int sc_main(int argc, char *argv[]) {
       empty_line_counter++;
     }
 
+    printf("> Line %d passed\n", line_counter);
     line_counter++;
   }
 
   // allocate appropriately sized Request array
   struct Request *requests = (struct Request *)malloc(
-      sizeof(struct Request) * (line_counter - empty_line_counter - 1));
+      sizeof(struct Request) * (line_counter - empty_line_counter - 2));
 
   if (!requests) {
     fprintf(stderr, "\nMemory allocation of requests array failed\n");
@@ -498,18 +541,23 @@ int sc_main(int argc, char *argv[]) {
   // rewind file, skip header, reset line counter
   rewind(input_file);
   fgets(buffer, sizeof(buffer), input_file);
-  line_counter = 1;
+  line_counter = 2;
   int request_counter = 0;
 
   // read lines into Request array
+  printf("\nBuilding requests and validating operands:\n");
   while (fgets(buffer, sizeof(buffer), input_file)) {
     int validity_check = parse_request_line(buffer, file_path, line_counter,
                                             &requests[request_counter],
                                             size_exponent, size_mantissa);
 
     if (validity_check > 0) {
-      printf("Parsing line %d into Request array\n", line_counter);
+      printf("Parsed line %d into Request array\n", line_counter);
       request_counter++;
+    } else if (validity_check < 0) {
+      printf("Line %d couldn't be parsed into Request array\n", line_counter);
+      fclose(input_file);
+      exit(EXIT_FAILURE);
     }
 
     line_counter++;
@@ -518,7 +566,7 @@ int sc_main(int argc, char *argv[]) {
   // Run the simulation and print returned Result struct
   struct Result result =
       run_simulation(cycles, tf, size_exponent, size_mantissa, round_mode,
-                     line_counter - empty_line_counter - 1, requests);
+                     line_counter - empty_line_counter - 2, requests);
 
   free(requests);
 
