@@ -29,6 +29,8 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
   // IEEE 754 format paramters
   uint8_t size_exponent, size_mantissa, round_mode;
 
+  sc_event done_event;
+
   SC_HAS_PROCESS(FPU_MUL_SUBMODULE);
 
   FPU_MUL_SUBMODULE(sc_module_name name, uint8_t size_exponent,
@@ -66,23 +68,29 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
     // any infinity multiplied by zero is nan
     if ((isInf(a, size_exponent, size_mantissa) && isZero(b)) ||
         (isInf(b, size_exponent, size_mantissa) && isZero(a))) {
+      printf("Special case +/-INF * 0 in Mul submodule.\n");
       nan.write(true);
       ro.write(getNan());
+      done_event.notify();
       return;
     }
 
     // any multiplication with 0 is 0
-    if (isZero(a) || isZero(b)) {
+    else if (isZero(a) || isZero(b)) {
+      printf("Special case x * 0 in Mul submodule.\n");
       zero.write(true);
       ro.write(0);
+      done_event.notify();
       return;
     }
 
     // any multiplication with nan is nan
-    if (isNan(a, size_exponent, size_mantissa) ||
-        isNan(b, size_exponent, size_mantissa)) {
+    else if (isNan(a, size_exponent, size_mantissa) ||
+             isNan(b, size_exponent, size_mantissa)) {
+      printf("Special case NAN * x, where x != 0, in Mul submodule.\n");
       nan.write(true);
       ro.write(getNan());
+      done_event.notify();
       return;
     }
 
@@ -138,6 +146,8 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
     printf("> Sign: %u, Exponent: %u, Mantissa: %u\n", ro_sign, ro_exponent,
            ro_mantissa_normalized);
     printf("> Result as bit pattern (uint32_t): %u\n", ro_result);
+
+    done_event.notify();
   }
 };
 

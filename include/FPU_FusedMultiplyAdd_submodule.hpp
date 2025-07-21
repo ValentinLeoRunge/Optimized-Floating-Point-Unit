@@ -11,8 +11,8 @@ using namespace sc_dt;
 
 // helper functions
 using fpu_utils::getNan;
-using fpu_utils::getPositiveInf;
 using fpu_utils::getNegativeInf;
+using fpu_utils::getPositiveInf;
 using fpu_utils::isInf;
 using fpu_utils::isNan;
 using fpu_utils::isZero;
@@ -31,6 +31,8 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
   // IEEE 754 format paramters
   uint8_t size_exponent, size_mantissa, round_mode;
 
+  sc_event done_event;
+
   SC_HAS_PROCESS(FPU_FUSEDMULTIPLYADD_SUBMODULE);
 
   FPU_FUSEDMULTIPLYADD_SUBMODULE(sc_module_name name, uint8_t size_exponent,
@@ -38,7 +40,7 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
       : sc_module(name), size_exponent(size_exponent),
         size_mantissa(size_mantissa), round_mode(round_mode) {
     SC_METHOD(update);
-    sensitive << enable;
+    sensitive << enable << r1 << r2 << r3;
   }
 
   void update() {
@@ -118,15 +120,15 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     uint64_t mantissa_mask = (1ULL << size_mantissa) - 1;
     uint32_t exponent_mask = (1 << size_exponent) - 1;
 
-
-	// Multiplikation Special Cases
+    // Multiplikation Special Cases
     // inf * 0 = nan
     //  any infinity multiplied by zero is nan
     if ((isInf(c_bits, size_exponent, size_mantissa) && isZero(b_bits)) ||
         (isInf(b_bits, size_exponent, size_mantissa) && isZero(c_bits))) {
-	  printf(">>>SPECIAL CASE: inf * 0 = nan<<<");
+      printf(">>>SPECIAL CASE: inf * 0 = nan<<<");
       nan.write(true);
       ro.write(getNan());
+      done_event.notify();
       return;
     }
 
@@ -134,136 +136,136 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     if (isNan(c_bits, size_exponent, size_mantissa) ||
         isNan(b_bits, size_exponent, size_mantissa)) {
       printf(">>>SPECIAL CASE: x * nan = nan<<<");
-	  nan.write(true);
+      nan.write(true);
       ro.write(getNan());
+      done_event.notify();
       return;
     }
 
-	uint8_t bc_sign = 0;
-	uint32_t bc_exponent = 0;
-	uint64_t bc_mantissa = 0;
-	uint64_t bc_mantissa_normalized = 0;
-	// 0*nan = 0
+    uint8_t bc_sign = 0;
+    uint32_t bc_exponent = 0;
+    uint64_t bc_mantissa = 0;
+    uint64_t bc_mantissa_normalized = 0;
+    // 0*nan = 0
     //  any multiplication with 0 is 0
     if (isZero(c_bits) || isZero(b_bits)) {
-		printf(">>>SPECIAL CASE: x * 0 = 0<<<");
+      printf(">>>SPECIAL CASE: x * 0 = 0<<<");
       // zero.write(true); -> result may not be zero if r1 is not zero
       // ro.write(0);
+      // done_event.notify();
       // return;
     } else {
 
-    // extract components
-    uint32_t c_sign = (c_bits >> 31) & 1;
-    uint32_t b_sign = (b_bits >> 31) & 1;
-    uint32_t c_exponent = (c_bits >> size_mantissa) & exponent_mask;
-    uint32_t b_exponent = (b_bits >> size_mantissa) & exponent_mask;
-    uint64_t c_mantissa = c_bits & mantissa_mask;
-    uint64_t b_mantissa = b_bits & mantissa_mask;
+      // extract components
+      uint32_t c_sign = (c_bits >> 31) & 1;
+      uint32_t b_sign = (b_bits >> 31) & 1;
+      uint32_t c_exponent = (c_bits >> size_mantissa) & exponent_mask;
+      uint32_t b_exponent = (b_bits >> size_mantissa) & exponent_mask;
+      uint64_t c_mantissa = c_bits & mantissa_mask;
+      uint64_t b_mantissa = b_bits & mantissa_mask;
 
-    // add leading 1 to mantissa
-    uint64_t c_mantissa_explicit = (1ULL << size_mantissa) | c_mantissa;
-    uint64_t b_mantissa_explicit = (1ULL << size_mantissa) | b_mantissa;
+      // add leading 1 to mantissa
+      uint64_t c_mantissa_explicit = (1ULL << size_mantissa) | c_mantissa;
+      uint64_t b_mantissa_explicit = (1ULL << size_mantissa) | b_mantissa;
 
-    printf("Starting the Multiplication of b and c\n");
+      printf("Starting the Multiplication of b and c\n");
 
-    printf("\n");
+      printf("\n");
 
-    printf("Reading The Inputs b and c\n");
-    printf("b:\n");
-    // THIS IS JUST FOR TESTING
-    float b_initial;
-    std::memcpy(&b_initial, &b_bits, sizeof(float));
-    //________________________
-    printf("input float: %f\n", b_initial);
-    printf("sign as dec: %u\n", b_sign);
-    printf("expo as dec: %u\n", b_exponent);
-    printf("mant as dec: %u\n", b_mantissa);
-    printf("mant with leading 1 as dec: %u\n", b_mantissa_explicit);
-    // THIS IS JUST FOR TESTING
-    uint32_t b_read = (b_sign << 31) |
-                      ((b_exponent & exponent_mask) << size_mantissa) |
-                      (b_mantissa_explicit & mantissa_mask);
-    float b_read_float;
-    std::memcpy(&b_read_float, &b_read, sizeof(float));
-    //________________________
-    printf("read float: %f\n", b_read_float);
+      printf("Reading The Inputs b and c\n");
+      printf("b:\n");
+      // THIS IS JUST FOR TESTING
+      float b_initial;
+      std::memcpy(&b_initial, &b_bits, sizeof(float));
+      //________________________
+      printf("input float: %f\n", b_initial);
+      printf("sign as dec: %u\n", b_sign);
+      printf("expo as dec: %u\n", b_exponent);
+      printf("mant as dec: %u\n", b_mantissa);
+      printf("mant with leading 1 as dec: %u\n", b_mantissa_explicit);
+      // THIS IS JUST FOR TESTING
+      uint32_t b_read = (b_sign << 31) |
+                        ((b_exponent & exponent_mask) << size_mantissa) |
+                        (b_mantissa_explicit & mantissa_mask);
+      float b_read_float;
+      std::memcpy(&b_read_float, &b_read, sizeof(float));
+      //________________________
+      printf("read float: %f\n", b_read_float);
 
-    printf("\n");
+      printf("\n");
 
-    printf("c:\n");
-    // THIS IS JUST FOR TESTING
-    float c_initial;
-    std::memcpy(&c_initial, &c_bits, sizeof(float));
-    //________________________
-    printf("input float: %f\n", c_initial);
-    printf("sign as dec: %u\n", c_sign);
-    printf("expo as dec: %u\n", c_exponent);
-    printf("mant as dec: %u\n", c_mantissa);
-    printf("mant with leading 1 as dec: %u\n", c_mantissa_explicit);
-    // THIS IS JUST FOR TESTING
-    uint32_t c_read = (c_sign << 31) |
-                      ((c_exponent & exponent_mask) << size_mantissa) |
-                      (c_mantissa_explicit & mantissa_mask);
-    float c_read_float;
-    std::memcpy(&c_read_float, &c_read, sizeof(float));
-    //________________________
-    printf("read float: %f\n", c_read_float);
+      printf("c:\n");
+      // THIS IS JUST FOR TESTING
+      float c_initial;
+      std::memcpy(&c_initial, &c_bits, sizeof(float));
+      //________________________
+      printf("input float: %f\n", c_initial);
+      printf("sign as dec: %u\n", c_sign);
+      printf("expo as dec: %u\n", c_exponent);
+      printf("mant as dec: %u\n", c_mantissa);
+      printf("mant with leading 1 as dec: %u\n", c_mantissa_explicit);
+      // THIS IS JUST FOR TESTING
+      uint32_t c_read = (c_sign << 31) |
+                        ((c_exponent & exponent_mask) << size_mantissa) |
+                        (c_mantissa_explicit & mantissa_mask);
+      float c_read_float;
+      std::memcpy(&c_read_float, &c_read, sizeof(float));
+      //________________________
+      printf("read float: %f\n", c_read_float);
 
-    printf("\n");
+      printf("\n");
 
-    printf("Calculating the Result: \n");
+      printf("Calculating the Result: \n");
 
-    printf("\n");
+      printf("\n");
 
-    // determine sign
-    uint8_t bc_sign = c_sign ^ b_sign;
+      // determine sign
+      uint8_t bc_sign = c_sign ^ b_sign;
 
+      // calculate exponent
+      uint32_t bc_exponent = c_exponent + b_exponent - bias;
 
-    // calculate exponent
-    uint32_t bc_exponent = c_exponent + b_exponent - bias;
+      // calculate mantissa
+      uint64_t bc_mantissa = c_mantissa_explicit * b_mantissa_explicit;
 
-    // calculate mantissa
-    uint64_t bc_mantissa = c_mantissa_explicit * b_mantissa_explicit;
+      // normalize mantissa
+      /*
+        we have 2 mantissas with size size mantissa (23)
+        we add the leading 1 to them -> size 24
+        -> the result has 48 bits (the first two are the lead)
+        we get them with bc:mantissa >> size mantissa * 2
+        -> 4 cases:
+        00: we want to shift the mantissa to the left until we have 01
+        01: we are done
+        10: we want to shift the mantissa to the right by 1
+        11: we want to shift the mantissa to the right by 1
 
-    // normalize mantissa
-    /*
-      we have 2 mantissas with size size mantissa (23)
-      we add the leading 1 to them -> size 24
-      -> the result has 48 bits (the first two are the lead)
-      we get them with bc:mantissa >> size mantissa * 2
-      -> 4 cases:
-      00: we want to shift the mantissa to the left until we have 01
-      01: we are done
-      10: we want to shift the mantissa to the right by 1
-      11: we want to shift the mantissa to the right by 1
+      */
 
-    */
-
-    printf("Looking at the Leading bits\n");
-    if ((bc_mantissa >> (size_mantissa * 2)) == 1) {
-      printf("->case 01\n");
-    } else if ((bc_mantissa >> (size_mantissa * 2)) == 2) {
-      printf("->case 10\n");
-      bc_mantissa >>= 1;
-      bc_exponent++;
-    } else if ((bc_mantissa >> (size_mantissa * 2)) == 3) {
-      printf("->case 11\n");
-      bc_mantissa >>= 1;
-      bc_exponent++;
-    } else {
-      printf("->case 00\n");
-      while ((bc_mantissa >> (size_mantissa * 2)) == 0) {
-        bc_mantissa <<= 1;
-        bc_exponent--;
+      printf("Looking at the Leading bits\n");
+      if ((bc_mantissa >> (size_mantissa * 2)) == 1) {
+        printf("->case 01\n");
+      } else if ((bc_mantissa >> (size_mantissa * 2)) == 2) {
+        printf("->case 10\n");
+        bc_mantissa >>= 1;
+        bc_exponent++;
+      } else if ((bc_mantissa >> (size_mantissa * 2)) == 3) {
+        printf("->case 11\n");
+        bc_mantissa >>= 1;
+        bc_exponent++;
+      } else {
+        printf("->case 00\n");
+        while ((bc_mantissa >> (size_mantissa * 2)) == 0) {
+          bc_mantissa <<= 1;
+          bc_exponent--;
+        }
       }
-    }
 
-    printf("\n");
+      printf("\n");
 
-    bc_mantissa_normalized =
-        (bc_mantissa >> size_mantissa) & mantissa_mask;
+      bc_mantissa_normalized = (bc_mantissa >> size_mantissa) & mantissa_mask;
 
-	}	// hier machen wir weiter wenn b oder c = 0
+    } // hier machen wir weiter wenn b oder c = 0
 
     printf("b*c:\n");
     printf("sign as dec: %u\n", bc_sign);
@@ -322,49 +324,57 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     //________________________
     printf("read float: %f\n", a_read_float);
 
-	//Special cases
-	//inf + inf = inf
-	//inf - inf = nan
-	//x + nan = nan
-	//inf * x = inf
+    // Special cases
+    // inf + inf = inf
+    // inf - inf = nan
+    // x + nan = nan
+    // inf * x = inf
 
-	/*
-	if ((isInf(c_bits, size_exponent, size_mantissa) && isZero(b_bits)) ||
-        (isInf(b_bits, size_exponent, size_mantissa) && isZero(c_bits))) {
+    /*
+    if ((isInf(c_bits, size_exponent, size_mantissa) && isZero(b_bits)) ||
+    (isInf(b_bits, size_exponent, size_mantissa) && isZero(c_bits))) {
+  nan.write(true);
+  ro.write(getNan());
+  return;
+}
+
+// x*nan = nan
+if (isNan(c_bits, size_exponent, size_mantissa) ||
+    isNan(b_bits, size_exponent, size_mantissa)) {
+  nan.write(true);
+  ro.write(getNan());
+  return;
+}
+    */
+
+    // cb + nan = nan
+    if (isNan(a_bits, size_exponent, size_mantissa)) {
       nan.write(true);
       ro.write(getNan());
+      done_event.notify();
       return;
     }
 
-    // x*nan = nan
-    if (isNan(c_bits, size_exponent, size_mantissa) ||
-        isNan(b_bits, size_exponent, size_mantissa)) {
+    if ((isPosInf(bc_result, size_exponent, size_mantissa) &&
+         isNegInf(a_bits, size_exponent, size_mantissa)) ||
+        (isNegInf(bc_result, size_exponent, size_mantissa) &&
+         isPosInf(a_bits, size_exponent, size_mantissa))) {
       nan.write(true);
       ro.write(getNan());
+      done_event.notify();
       return;
-    }
-	*/
-
-	//cb + nan = nan
-	if (isNan(a_bits, size_exponent, size_mantissa)){
-	  nan.write(true);
-      ro.write(getNan());
-      return;
-	}
-
-	if ((isPosInf(bc_result, size_exponent, size_mantissa) && isNegInf(a_bits, size_exponent, size_mantissa)) ||
-        (isNegInf(bc_result, size_exponent, size_mantissa) && isPosInf(a_bits, size_exponent, size_mantissa))) {
-      nan.write(true);
-      ro.write(getNan());
-      return;
-    } else if (isPosInf(bc_result, size_exponent, size_mantissa) || isPosInf(a_bits, size_exponent, size_mantissa)){
+    } else if (isPosInf(bc_result, size_exponent, size_mantissa) ||
+               isPosInf(a_bits, size_exponent, size_mantissa)) {
       ro.write(getPositiveInf(size_exponent, size_mantissa));
+      done_event.notify();
       return;
-    } else if (isNegInf(bc_result, size_exponent, size_mantissa) || isNegInf(a_bits, size_exponent, size_mantissa)){
+    } else if (isNegInf(bc_result, size_exponent, size_mantissa) ||
+               isNegInf(a_bits, size_exponent, size_mantissa)) {
       ro.write(getNegativeInf(size_exponent, size_mantissa));
-	  sign.write(true);
+      sign.write(true);
+      done_event.notify();
       return;
-	}
+    }
 
     printf("\nAlso we have to add the leading 1 to the mantissa from bc\n");
     printf("mantissa bc before: %u\n", bc_mantissa_normalized);
@@ -547,6 +557,8 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     // TODO nan
 
     ro.write(rounded_ro_result);
+
+    done_event.notify();
   }
 };
 

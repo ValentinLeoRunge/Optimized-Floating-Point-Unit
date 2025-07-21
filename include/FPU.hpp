@@ -8,6 +8,7 @@
 #include "FPU_Utils.hpp"
 #include "sysc/communication/sc_signal.h"
 #include "sysc/kernel/sc_module.h"
+#include "sysc/kernel/sc_time.h"
 #include <systemc>
 
 using namespace sc_core;
@@ -45,7 +46,7 @@ SC_MODULE(FPU) {
 
   // submodules
   FPU_ADDSUB_SUBMODULE *addSub;
-  FPU_FUSEDMULTIPLYADD_SUBMODULE *fusedMultiplyAdd;
+  FPU_FUSEDMULTIPLYADD_SUBMODULE *fma;
   FPU_MUL_SUBMODULE *mul;
   FPU_MINMAX_SUBMODULE *minMax;
 
@@ -60,8 +61,8 @@ SC_MODULE(FPU) {
     // instantiate submodules
     addSub = new FPU_ADDSUB_SUBMODULE("addSub", sizeExponent, sizeMantissa,
                                       roundMode);
-    fusedMultiplyAdd = new FPU_FUSEDMULTIPLYADD_SUBMODULE(
-        "fusedMultiplyAdd", sizeExponent, sizeMantissa, roundMode);
+    fma = new FPU_FUSEDMULTIPLYADD_SUBMODULE("fusedMultiplyAdd", sizeExponent,
+                                             sizeMantissa, roundMode);
     mul = new FPU_MUL_SUBMODULE("mul", sizeExponent, sizeMantissa, roundMode);
     minMax = new FPU_MINMAX_SUBMODULE("minMax", sizeExponent, sizeMantissa,
                                       roundMode);
@@ -79,18 +80,18 @@ SC_MODULE(FPU) {
     addSub->inexact(addsub_inexact);
     addSub->nan(addsub_nan);
 
-    fusedMultiplyAdd->r1(r1_sig);
-    fusedMultiplyAdd->r2(r2_sig);
-    fusedMultiplyAdd->r3(r3_sig);
-    fusedMultiplyAdd->op(op_sig);
-    fusedMultiplyAdd->enable(fma_en);
-    fusedMultiplyAdd->ro(fma_ro);
-    fusedMultiplyAdd->zero(fma_zero);
-    fusedMultiplyAdd->sign(fma_sign);
-    fusedMultiplyAdd->overflow(fma_overflow);
-    fusedMultiplyAdd->underflow(fma_underflow);
-    fusedMultiplyAdd->inexact(fma_inexact);
-    fusedMultiplyAdd->nan(fma_nan);
+    fma->r1(r1_sig);
+    fma->r2(r2_sig);
+    fma->r3(r3_sig);
+    fma->op(op_sig);
+    fma->enable(fma_en);
+    fma->ro(fma_ro);
+    fma->zero(fma_zero);
+    fma->sign(fma_sign);
+    fma->overflow(fma_overflow);
+    fma->underflow(fma_underflow);
+    fma->inexact(fma_inexact);
+    fma->nan(fma_nan);
 
     mul->r1(r1_sig);
     mul->r2(r2_sig);
@@ -116,11 +117,9 @@ SC_MODULE(FPU) {
     minMax->inexact(minmax_inexact);
     minMax->nan(minmax_nan);
 
-    // output selection and submodule calculation are reactive to signal
-    // changes, not the clock
-    SC_METHOD(select_outputs);
-    sensitive << mul_ro << addsub_ro << fma_ro << minmax_ro;
-    dont_initialize();
+    SC_THREAD(select_outputs);
+    sensitive << addSub->done_event << mul->done_event << fma->done_event
+              << minmax_ro;
 
     SC_THREAD(update);
     sensitive << clk.pos();
@@ -152,47 +151,51 @@ SC_MODULE(FPU) {
   }
 
   void select_outputs() {
-    printf("FPU is selecting outputs.\n");
+    while (true) {
+      wait();
+      wait(SC_ZERO_TIME);
+      printf("FPU is selecting outputs.\n");
 
-    sc_bv<4> opcode = op.read();
-    // 8: add, 9: sub, 10: mul, 13: min, 14: max, 15: fma
+      sc_bv<4> opcode = op.read();
+      // 8: add, 9: sub, 10: mul, 13: min, 14: max, 15: fma
 
-    if ((opcode == "1000") | (opcode == "1001")) {
-      printf("FPU selected the addsub module.\n");
-      ro.write(addsub_ro.read());
-      zero.write(addsub_zero.read());
-      sign.write(addsub_sign.read());
-      overflow.write(addsub_overflow.read());
-      underflow.write(addsub_underflow.read());
-      inexact.write(addsub_inexact.read());
-      nan.write(addsub_nan.read());
-    } else if (opcode == "1010") {
-      printf("FPU selected the mul module.\n");
-      ro.write(mul_ro.read());
-      zero.write(mul_zero.read());
-      sign.write(mul_sign.read());
-      overflow.write(mul_overflow.read());
-      underflow.write(mul_underflow.read());
-      inexact.write(mul_inexact.read());
-      nan.write(mul_nan.read());
-    } else if ((opcode == "1101") | (opcode == "1110")) {
-      printf("FPU selected the minmax module.\n");
-      ro.write(minmax_ro.read());
-      zero.write(minmax_zero.read());
-      sign.write(minmax_sign.read());
-      overflow.write(minmax_overflow.read());
-      underflow.write(minmax_underflow.read());
-      inexact.write(minmax_inexact.read());
-      nan.write(minmax_nan.read());
-    } else if (opcode == "1111") {
-      printf("FPU selected the fma module.\n");
-      ro.write(fma_ro.read());
-      zero.write(fma_zero.read());
-      sign.write(fma_sign.read());
-      overflow.write(fma_overflow.read());
-      underflow.write(fma_underflow.read());
-      inexact.write(fma_inexact.read());
-      nan.write(fma_nan.read());
+      if ((opcode == "1000") | (opcode == "1001")) {
+        printf("FPU selected the addsub module.\n");
+        ro.write(addsub_ro.read());
+        zero.write(addsub_zero.read());
+        sign.write(addsub_sign.read());
+        overflow.write(addsub_overflow.read());
+        underflow.write(addsub_underflow.read());
+        inexact.write(addsub_inexact.read());
+        nan.write(addsub_nan.read());
+      } else if (opcode == "1010") {
+        printf("FPU selected the mul module.\n");
+        ro.write(mul_ro.read());
+        zero.write(mul_zero.read());
+        sign.write(mul_sign.read());
+        overflow.write(mul_overflow.read());
+        underflow.write(mul_underflow.read());
+        inexact.write(mul_inexact.read());
+        nan.write(mul_nan.read());
+      } else if ((opcode == "1101") | (opcode == "1110")) {
+        printf("FPU selected the minmax module.\n");
+        ro.write(minmax_ro.read());
+        zero.write(minmax_zero.read());
+        sign.write(minmax_sign.read());
+        overflow.write(minmax_overflow.read());
+        underflow.write(minmax_underflow.read());
+        inexact.write(minmax_inexact.read());
+        nan.write(minmax_nan.read());
+      } else if (opcode == "1111") {
+        printf("FPU selected the fma module.\n");
+        ro.write(fma_ro.read());
+        zero.write(fma_zero.read());
+        sign.write(fma_sign.read());
+        overflow.write(fma_overflow.read());
+        underflow.write(fma_underflow.read());
+        inexact.write(fma_inexact.read());
+        nan.write(fma_nan.read());
+      }
     }
   }
 

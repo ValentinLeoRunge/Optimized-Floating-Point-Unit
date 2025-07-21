@@ -2,6 +2,7 @@
 #define FPU_ADDSUB_SUBMODULE_HPP
 
 #include "FPU_Utils.hpp"
+#include "sysc/kernel/sc_time.h"
 #include <cstdint>
 #include <cstdio>
 #include <stdint.h>
@@ -31,6 +32,8 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
 
   // IEEE 754 format paramters
   uint8_t size_exponent, size_mantissa, round_mode;
+
+  sc_event done_event;
 
   SC_HAS_PROCESS(FPU_ADDSUB_SUBMODULE);
 
@@ -101,31 +104,40 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     // if either input is zero, result is the other number
     if (isZero(a)) {
       if (isZero(b)) {
+        printf("Special case 0 + 0 in AddSub submodule.\n");
         zero.write(true);
         ro.write(0);
       } else {
+        printf("Special case 0 + x in AddSub submodule.\n");
         ro.write(b);
       }
+      done_event.notify();
       return;
     } else if (isZero(b)) {
+      printf("Special case x + 0 in AddSub submodule.\n");
       ro.write(a);
+      done_event.notify();
       return;
     }
 
     // positive infinity plus anything positive is positive infinity
     else if ((isPosInf(a, size_exponent, size_mantissa) && b_sign) ||
              (isPosInf(b, size_exponent, size_mantissa) && a_sign)) {
+      printf("Special case INF + x, where x > 0, in AddSub submodule.\n");
       overflow.write(true);
       ro.write(getPositiveInf(size_exponent, size_mantissa));
+      done_event.notify();
       return;
     }
 
     // negative infinity plus anything negative is negative infinity
     else if ((isNegInf(a, size_exponent, size_mantissa) && !b_sign) ||
              (isNegInf(b, size_exponent, size_mantissa) && !a_sign)) {
+      printf("Special case -INF + x, where x < 0, in AddSub submodule.\n");
       overflow.write(true);
       sign.write(true);
       ro.write(getNegativeInf(size_exponent, size_mantissa));
+      done_event.notify();
       return;
     }
 
@@ -134,16 +146,20 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
               isNegInf(b, size_exponent, size_mantissa)) ||
              (isPosInf(b, size_exponent, size_mantissa) &&
               isNegInf(a, size_exponent, size_mantissa))) {
+      printf("Special case INF + -INF in AddSub submodule.\n");
       nan.write(true);
       ro.write(getNan());
+      done_event.notify();
       return;
     }
 
     // any number plus its negative is zero
     else if (a_sign != b_sign && a_exponent == b_exponent &&
              a_mantissa == b_mantissa) {
+      printf("Special case x + (-x) in AddSub submodule.\n");
       zero.write(true);
       ro.write(0);
+      done_event.notify();
       return;
     }
 
@@ -233,6 +249,8 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     printf("> Sign: %u, Exponent: %u, Mantissa: %u\n", ro_sign, ro_exponent,
            ro_mantissa);
     printf("> Result as bit pattern (uint32_t): %u\n", ro_result);
+
+    done_event.notify();
   }
 };
 
