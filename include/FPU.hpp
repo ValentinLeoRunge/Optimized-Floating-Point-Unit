@@ -119,7 +119,7 @@ SC_MODULE(FPU) {
     // output selection and submodule calculation are reactive to signal
     // changes, not the clock
     SC_METHOD(select_outputs);
-    sensitive << addsub_ro << mul_ro << fma_ro << minmax_ro;
+    sensitive << mul_ro << addsub_ro << fma_ro << minmax_ro;
     dont_initialize();
 
     SC_THREAD(update);
@@ -160,7 +160,6 @@ SC_MODULE(FPU) {
     if ((opcode == "1000") | (opcode == "1001")) {
       printf("FPU selected the addsub module.\n");
       ro.write(addsub_ro.read());
-      printf("Fpu thinks zero is %u\n", addsub_zero.read());
       zero.write(addsub_zero.read());
       sign.write(addsub_sign.read());
       overflow.write(addsub_overflow.read());

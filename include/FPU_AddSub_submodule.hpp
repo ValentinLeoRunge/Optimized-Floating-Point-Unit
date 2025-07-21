@@ -80,6 +80,8 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     b_mantissa >>= (size_exponent + 1);
     b_mantissa |= (1u << size_mantissa);
 
+    uint32_t ro_result;
+
     // different behaviour depending on operation
     sc_bv<4> opcode = op.read();
     // 8: add, 9: sub
@@ -104,10 +106,10 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
       } else {
         ro.write(b);
       }
-      special_case = true;
+      return;
     } else if (isZero(b)) {
       ro.write(a);
-      special_case = true;
+      return;
     }
 
     // positive infinity plus anything positive is positive infinity
@@ -115,15 +117,16 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
              (isPosInf(b, size_exponent, size_mantissa) && a_sign)) {
       overflow.write(true);
       ro.write(getPositiveInf(size_exponent, size_mantissa));
-      special_case = true;
+      return;
     }
 
     // negative infinity plus anything negative is negative infinity
     else if ((isNegInf(a, size_exponent, size_mantissa) && !b_sign) ||
              (isNegInf(b, size_exponent, size_mantissa) && !a_sign)) {
       overflow.write(true);
+      sign.write(true);
       ro.write(getNegativeInf(size_exponent, size_mantissa));
-      special_case = true;
+      return;
     }
 
     // positive infinity plus negative infinity is NAN
@@ -133,99 +136,103 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
               isNegInf(a, size_exponent, size_mantissa))) {
       nan.write(true);
       ro.write(getNan());
-      special_case = true;
+      return;
     }
 
     // any number plus its negative is zero
     else if (a_sign != b_sign && a_exponent == b_exponent &&
              a_mantissa == b_mantissa) {
       zero.write(true);
-      nan.write(true);
       ro.write(0);
-      special_case = true;
+      return;
     }
 
-    if (!special_case) {
-      // equalize exponents
-      uint32_t ro_exponent = a_exponent;
+    // equalize exponents
+    uint32_t ro_exponent = a_exponent;
 
-      if (a_exponent < b_exponent) {
-        a_mantissa >>= (b_exponent - a_exponent);
-        a_exponent = b_exponent;
-        ro_exponent = a_exponent;
-        inexact.write(true);
-      } else if (b_exponent < a_exponent) {
-        b_mantissa >>= (a_exponent - b_exponent);
-        b_exponent = a_exponent;
-        ro_exponent = a_exponent;
-        inexact.write(true);
-      }
+    if (a_exponent < b_exponent) {
+      a_mantissa >>= (b_exponent - a_exponent);
+      a_exponent = b_exponent;
+      ro_exponent = a_exponent;
+      inexact.write(true);
+    } else if (b_exponent < a_exponent) {
+      b_mantissa >>= (a_exponent - b_exponent);
+      b_exponent = a_exponent;
+      ro_exponent = a_exponent;
+      inexact.write(true);
+    }
 
-      bool ro_sign;
-      uint32_t ro_mantissa;
+    bool ro_sign;
+    uint32_t ro_mantissa;
 
-      if (a_sign == b_sign) {
-        ro_mantissa = a_mantissa + b_mantissa;
+    if (a_sign == b_sign) {
+      ro_mantissa = a_mantissa + b_mantissa;
+      ro_sign = a_sign;
+    } else {
+      if (a_mantissa > b_mantissa) {
+        ro_mantissa = a_mantissa - b_mantissa;
         ro_sign = a_sign;
       } else {
-        if (a_mantissa > b_mantissa) {
-          ro_mantissa = a_mantissa - b_mantissa;
-          ro_sign = a_sign;
-        } else {
-          ro_mantissa = b_mantissa - a_mantissa;
-          ro_sign = b_sign;
-        }
+        ro_mantissa = b_mantissa - a_mantissa;
+        ro_sign = b_sign;
       }
-
-      // normalize ro_mantissa
-      int shiftCounter = 0;
-      while (((ro_mantissa >> 31) & 1) == 0 && ro_mantissa != 0) {
-        ro_mantissa <<= 1;
-        shiftCounter++;
-      }
-      ro_mantissa <<= 1;
-      ro_exponent -= shiftCounter;
-
-      bool lastBit = (ro_mantissa << (size_mantissa - 1)) >> 31;
-
-      // round based on round mode
-      if (round_mode == 0 && lastBit) {
-        // round to nearest, ties to even
-        bool beforeLastBit = (ro_mantissa << (size_mantissa - 2)) >> 31;
-        if (beforeLastBit) {
-          ro_mantissa++;
-        } else {
-          ro_mantissa--;
-        }
-      } else if (round_mode == 1 && lastBit) {
-        // round to nearest, ties away from zero
-        ro_mantissa++;
-      } else if (round_mode == 2) {
-        // round toward zero
-        // do nothing
-      } else if (round_mode == 3 && lastBit) {
-        // round toward +inf
-        if (ro_sign == 0) {
-          ro_mantissa++;
-        } else {
-          // do nothing
-        }
-      } else if (round_mode == 4 && lastBit) {
-        // round toward -inf
-        if (ro_sign == 0) {
-          // do nothing
-        } else {
-          ro_mantissa++;
-        }
-      }
-
-      uint32_t ro_result = 0;
-      ro_result = ro_sign << 31;
-      ro_result |= (ro_exponent << size_mantissa);
-      ro_result |= (ro_mantissa >> (size_exponent + 1));
-
-      ro.write(ro_result);
     }
+
+    // normalize ro_mantissa
+    int shiftCounter = 0;
+    while (((ro_mantissa >> 31) & 1) == 0 && ro_mantissa != 0) {
+      ro_mantissa <<= 1;
+      shiftCounter++;
+    }
+    ro_mantissa <<= 1;
+    ro_exponent -= shiftCounter;
+
+    bool lastBit = (ro_mantissa << (size_mantissa - 1)) >> 31;
+
+    // round based on round mode
+    if (round_mode == 0 && lastBit) {
+      // round to nearest, ties to even
+      bool beforeLastBit = (ro_mantissa << (size_mantissa - 2)) >> 31;
+      if (beforeLastBit) {
+        ro_mantissa++;
+      } else {
+        ro_mantissa--;
+      }
+    } else if (round_mode == 1 && lastBit) {
+      // round to nearest, ties away from zero
+      ro_mantissa++;
+    } else if (round_mode == 2) {
+      // round toward zero
+      // do nothing
+    } else if (round_mode == 3 && lastBit) {
+      // round toward +inf
+      if (ro_sign == 0) {
+        ro_mantissa++;
+      } else {
+        // do nothing
+      }
+    } else if (round_mode == 4 && lastBit) {
+      // round toward -inf
+      if (ro_sign == 0) {
+        // do nothing
+      } else {
+        ro_mantissa++;
+      }
+    }
+
+    ro_result = 0;
+    ro_result = ro_sign << 31;
+    ro_result |= (ro_exponent << size_mantissa);
+    ro_result |= (ro_mantissa >> (size_exponent + 1));
+
+    sign.write(ro_sign);
+    ro.write(ro_result);
+
+    // DEBUG PRINT: Result of internal calculation
+    printf("Result calculation in AddSub submodule:\n");
+    printf("> Sign: %u, Exponent: %u, Mantissa: %u\n", ro_sign, ro_exponent,
+           ro_mantissa);
+    printf("> Result as bit pattern (uint32_t): %u\n", ro_result);
   }
 };
 
