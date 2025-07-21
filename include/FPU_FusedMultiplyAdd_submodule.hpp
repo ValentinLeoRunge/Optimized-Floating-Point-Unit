@@ -218,6 +218,7 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     // determine sign
     uint8_t bc_sign = c_sign ^ b_sign;
 
+
     // calculate exponent
     uint32_t bc_exponent = c_exponent + b_exponent - bias;
 
