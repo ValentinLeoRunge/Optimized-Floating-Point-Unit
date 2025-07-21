@@ -220,13 +220,13 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
       printf("\n");
 
       // determine sign
-      uint8_t bc_sign = c_sign ^ b_sign;
+      bc_sign = c_sign ^ b_sign;
 
       // calculate exponent
-      uint32_t bc_exponent = c_exponent + b_exponent - bias;
+      bc_exponent = c_exponent + b_exponent - bias;
 
       // calculate mantissa
-      uint64_t bc_mantissa = c_mantissa_explicit * b_mantissa_explicit;
+      bc_mantissa = c_mantissa_explicit * b_mantissa_explicit;
 
       // normalize mantissa
       /*
