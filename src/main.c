@@ -3,6 +3,7 @@
 #include <ctype.h>
 #include <errno.h>
 #include <getopt.h>
+#include <limits.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -230,22 +231,29 @@ bool read_operand(const char *str, uint32_t *reg, int line_counter,
 
     // convert into IEEE 754 standard and return
     *reg = float_to_32_bit_register(size_exponent, size_mantissa, val);
-
     return true;
   }
 
   // might be hex
-  if (strncmp(str, "0x", 2) == 0 || strncmp(str, "0X", 2) == 0) {
-    unsigned long val = strtoul(str, &next, 16);
+  // skip leading sign if its '+' or '-'
+  const char *s = str;
+  if (*s == '+' || *s == '-') {
+    s++;
+  }
+
+  if (strncmp(s, "0x", 2) == 0 || strncmp(s, "0X", 2) == 0) {
+    long val = strtol(str, &next, 0);
 
     if (next == str || *next != '\0') {
       fprintf(stderr, "Invalid hexadecimal value in %s, line %d\n", file_path,
               line_counter);
       return false;
-    }
-
-    if (val > UINT32_MAX) {
+    } else if (val > INT32_MAX) {
       fprintf(stderr, "Hexadecimal value in %s, line %d, is too big\n",
+              file_path, line_counter);
+      return false;
+    } else if (val < INT32_MIN) {
+      fprintf(stderr, "Hexadecimal value in %s, line %d, is too small\n",
               file_path, line_counter);
       return false;
     }
@@ -253,24 +261,30 @@ bool read_operand(const char *str, uint32_t *reg, int line_counter,
     // convert into IEEE 754 standard and return
     *reg = integer_to_32_bit_register(size_exponent, size_mantissa, val);
     return true;
-  }
-
-  // might be decimal
-  unsigned long tmp = strtoul(str, &next, 10);
-  if (next == str || *next != '\0') {
-    fprintf(stderr, "Invalid decimal value in %s, line %d\n", file_path,
+  } else if (strstr(str, "0x") || strstr(str, "0X")) {
+    fprintf(stderr, "Invalid hexadecimal value in %s, line %d\n", file_path,
             line_counter);
     return false;
   }
 
-  if (tmp > UINT32_MAX) {
+  // might be decimal
+  long val = strtol(str, &next, 10);
+  if (next == str || *next != '\0') {
+    fprintf(stderr, "Invalid decimal value in %s, line %d\n", file_path,
+            line_counter);
+    return false;
+  } else if (val > INT32_MAX) {
     fprintf(stderr, "Decimal value in %s, line %d, is too big\n", file_path,
+            line_counter);
+    return false;
+  } else if (val < INT32_MIN) {
+    fprintf(stderr, "Decimal value in %s, line %d, is too small\n", file_path,
             line_counter);
     return false;
   }
 
   // convert into IEEE 754 standard and return
-  *reg = integer_to_32_bit_register(size_exponent, size_mantissa, (int32_t)tmp);
+  *reg = integer_to_32_bit_register(size_exponent, size_mantissa, val);
   return true;
 }
 
