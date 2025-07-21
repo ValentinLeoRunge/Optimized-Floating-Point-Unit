@@ -11,6 +11,8 @@ using namespace sc_dt;
 
 // helper functions
 using fpu_utils::getNan;
+using fpu_utils::getPositiveInf;
+using fpu_utils::getNegativeInf;
 using fpu_utils::isInf;
 using fpu_utils::isNan;
 using fpu_utils::isZero;
@@ -111,36 +113,44 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     //  return;
     //}
 
-    // Multiplikation Special Cases
+    // constants
+    uint32_t bias = (1 << (size_exponent - 1)) - 1;
+    uint64_t mantissa_mask = (1ULL << size_mantissa) - 1;
+    uint32_t exponent_mask = (1 << size_exponent) - 1;
+
+
+	// Multiplikation Special Cases
     // inf * 0 = nan
     //  any infinity multiplied by zero is nan
     if ((isInf(c_bits, size_exponent, size_mantissa) && isZero(b_bits)) ||
         (isInf(b_bits, size_exponent, size_mantissa) && isZero(c_bits))) {
+	  printf(">>>SPECIAL CASE: inf * 0 = nan<<<");
       nan.write(true);
       ro.write(getNan());
       return;
-    }
-
-    // 0*nan = 0
-    //  any multiplication with 0 is 0
-    if (isZero(c_bits) || isZero(b_bits)) {
-      // zero.write(true); -> result may not be zero if r1 is not zero
-      // ro.write(0);
-      // return;
     }
 
     // x*nan = nan
     if (isNan(c_bits, size_exponent, size_mantissa) ||
         isNan(b_bits, size_exponent, size_mantissa)) {
-      nan.write(true);
+      printf(">>>SPECIAL CASE: x * nan = nan<<<");
+	  nan.write(true);
       ro.write(getNan());
       return;
     }
 
-    // constants
-    uint32_t bias = (1 << (size_exponent - 1)) - 1;
-    uint64_t mantissa_mask = (1ULL << size_mantissa) - 1;
-    uint32_t exponent_mask = (1 << size_exponent) - 1;
+	uint8_t bc_sign = 0;
+	uint32_t bc_exponent = 0;
+	uint64_t bc_mantissa = 0;
+	uint64_t bc_mantissa_normalized = 0;
+	// 0*nan = 0
+    //  any multiplication with 0 is 0
+    if (isZero(c_bits) || isZero(b_bits)) {
+		printf(">>>SPECIAL CASE: x * 0 = 0<<<");
+      // zero.write(true); -> result may not be zero if r1 is not zero
+      // ro.write(0);
+      // return;
+    } else {
 
     // extract components
     uint32_t c_sign = (c_bits >> 31) & 1;
@@ -249,8 +259,10 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
 
     printf("\n");
 
-    uint64_t bc_mantissa_normalized =
+    bc_mantissa_normalized =
         (bc_mantissa >> size_mantissa) & mantissa_mask;
+
+	}	// hier machen wir weiter wenn b oder c = 0
 
     printf("b*c:\n");
     printf("sign as dec: %u\n", bc_sign);
@@ -309,6 +321,50 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     //________________________
     printf("read float: %f\n", a_read_float);
 
+	//Special cases
+	//inf + inf = inf
+	//inf - inf = nan
+	//x + nan = nan
+	//inf * x = inf
+
+	/*
+	if ((isInf(c_bits, size_exponent, size_mantissa) && isZero(b_bits)) ||
+        (isInf(b_bits, size_exponent, size_mantissa) && isZero(c_bits))) {
+      nan.write(true);
+      ro.write(getNan());
+      return;
+    }
+
+    // x*nan = nan
+    if (isNan(c_bits, size_exponent, size_mantissa) ||
+        isNan(b_bits, size_exponent, size_mantissa)) {
+      nan.write(true);
+      ro.write(getNan());
+      return;
+    }
+	*/
+
+	//cb + nan = nan
+	if (isNan(a_bits, size_exponent, size_mantissa)){
+	  nan.write(true);
+      ro.write(getNan());
+      return;
+	}
+
+	if ((isPosInf(bc_result, size_exponent, size_mantissa) && isNegInf(a_bits, size_exponent, size_mantissa)) ||
+        (isNegInf(bc_result, size_exponent, size_mantissa) && isPosInf(a_bits, size_exponent, size_mantissa))) {
+      nan.write(true);
+      ro.write(getNan());
+      return;
+    } else if (isPosInf(bc_result, size_exponent, size_mantissa) || isPosInf(a_bits, size_exponent, size_mantissa)){
+      ro.write(getPositiveInf(size_exponent, size_mantissa));
+      return;
+    } else if (isNegInf(bc_result, size_exponent, size_mantissa) || isNegInf(a_bits, size_exponent, size_mantissa)){
+      ro.write(getNegativeInf(size_exponent, size_mantissa));
+	  sign.write(true);
+      return;
+	}
+
     printf("\nAlso we have to add the leading 1 to the mantissa from bc\n");
     printf("mantissa bc before: %u\n", bc_mantissa_normalized);
     printf("mantissa bc with leading 1: %u\n", bc_mantissa_explicit);
@@ -323,12 +379,10 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
       a_mantissa_explicit >>= (bc_exponent - a_exponent);
       a_exponent = bc_exponent;
       ro_exponent = a_exponent;
-      inexact.write(true);
     } else if (bc_exponent < a_exponent) {
       bc_mantissa_explicit >>= (a_exponent - bc_exponent);
       bc_exponent = a_exponent;
       ro_exponent = a_exponent;
-      inexact.write(true);
     }
     // TODO 2.2 add mantissa A and BC
     bool ro_sign;
