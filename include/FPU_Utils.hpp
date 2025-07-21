@@ -57,6 +57,14 @@ bool isInf(uint32_t number, uint8_t sizeExponent, uint8_t sizeMantissa) {
          number == getNegativeInf(sizeExponent, sizeMantissa);
 }
 
+bool isPosInf(uint32_t number, uint8_t sizeExponent, uint8_t sizeMantissa) {
+  return number == getPositiveInf(sizeExponent, sizeMantissa);
+}
+
+bool isNegInf(uint32_t number, uint8_t sizeExponent, uint8_t sizeMantissa) {
+  return number == getNegativeInf(sizeExponent, sizeMantissa);
+}
+
 // Helper function for mapping of float into lexicographically comparable
 // numbers
 const uint FLOAT_SIGN_MASK = 0x80000000;

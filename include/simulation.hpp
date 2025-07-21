@@ -10,7 +10,9 @@ struct Request {
 
 struct Result {
   // assignment pdf has spelling mistake: "inextacts"
-  uint32_t cycles, signs, overflows, underflows, inexacts, nans;
+  // assignment doesn't include 'zero' signals in Result, added here for
+  // completeness
+  uint32_t cycles, signs, overflows, underflows, inexacts, nans, zeros;
 };
 
 extern "C" struct Result run_simulation(uint32_t cycles, const char *tracefile,

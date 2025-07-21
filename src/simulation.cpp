@@ -16,7 +16,7 @@ Result run_simulation(uint32_t cycles, const char *tracefile,
   // set up result struct
   Result result{};
   result.cycles = result.signs = result.overflows = result.underflows =
-      result.inexacts = result.nans = 0;
+      result.inexacts = result.nans = result.zeros = 0;
 
   // set up signals
   sc_clock clk("clk", CLOCK_PERIOD);
@@ -24,8 +24,8 @@ Result run_simulation(uint32_t cycles, const char *tracefile,
   sc_signal<sc_bv<4>> op_sig;
 
   sc_signal<uint32_t> ro_sig;
-  sc_signal<bool> zero_sig, sign_sig, overflow_sig, underflow_sig, inexact_sig,
-      nan_sig;
+  sc_signal<bool> sign_sig, overflow_sig, underflow_sig, inexact_sig, nan_sig,
+      zero_sig;
 
   // instantiate FPU
   FPU fpu("fpu", sizeExponent, sizeMantissa, roundMode);
@@ -83,6 +83,8 @@ Result run_simulation(uint32_t cycles, const char *tracefile,
       result.underflows++;
     if (inexact_sig.read())
       result.inexacts++;
+    if (zero_sig.read())
+      result.zeros++;
     if (nan_sig.read())
       result.nans++;
 

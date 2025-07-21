@@ -92,12 +92,17 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
     uint32_t exponent_mask = (1 << size_exponent) - 1;
 
     // extract components
-    uint32_t a_sign = (a >> 31) & 1;
-    uint32_t b_sign = (b >> 31) & 1;
+    bool a_sign = (a >> 31) & 1;
+    bool b_sign = (b >> 31) & 1;
     uint32_t a_exponent = (a >> size_mantissa) & exponent_mask;
     uint32_t b_exponent = (b >> size_mantissa) & exponent_mask;
     uint32_t a_mantissa = a & mantissa_mask;
     uint32_t b_mantissa = b & mantissa_mask;
+
+    if (a_sign) {
+      nan.write(true);
+      return;
+    }
 
     // add leading 1 to mantissa
     uint64_t a_mantissa_explicit = (1 << size_mantissa) | a_mantissa;

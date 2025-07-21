@@ -594,6 +594,7 @@ int sc_main(int argc, char *argv[]) {
   printf("Underflows: %u\n", result.underflows);
   printf("Inexacts: %u\n", result.inexacts);
   printf("Nans: %u\n", result.nans);
+  printf("Zeros: %u\n", result.zeros);
   printf("<>--------------------------------<>\n");
 
   exit(EXIT_SUCCESS);
