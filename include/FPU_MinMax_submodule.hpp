@@ -1,21 +1,19 @@
 #ifndef FPU_MINMAX_SUBMODULE_HPP
 #define FPU_MINMAX_SUBMODULE_HPP
 
-//#define FLOAT_SIGN_MASK 0x80000000
-
+#include "FPU_Utils.hpp"
 #include "sysc/kernel/sc_module.h"
 #include <cstdint>
 #include <stdint.h>
 #include <systemc>
-#include "FPU_Utils.hpp"
 
 using namespace sc_core;
 using namespace sc_dt;
 
-using fpu_utils::isZero;
-using fpu_utils::isNan;
-using fpu_utils::mapping_helper;
 using fpu_utils::FLOAT_SIGN_MASK;
+using fpu_utils::isNan;
+using fpu_utils::isZero;
+using fpu_utils::mapping_helper;
 
 SC_MODULE(FPU_MINMAX_SUBMODULE) {
 
@@ -31,12 +29,10 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
   // IEEE 754 format paramters
   uint8_t size_exponent, size_mantissa, round_mode;
 
-  
-
   // Helper function to determine whether a number equals the representation of
   // NaN
-  //bool nan_helper(uint32_t n) {
-    // IEEE representation of NaN: sign egal, exponent all 1s, mantissa non zero
+  // bool nan_helper(uint32_t n) {
+  // IEEE representation of NaN: sign egal, exponent all 1s, mantissa non zero
   //  uint32_t exponent_mask = ((1u << size_exponent) - 1) << size_mantissa;
   //  uint32_t mantissa_mask = (1u << size_mantissa) - 1;
 
@@ -152,16 +148,13 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
     uint32_t res_exp = (res >> size_mantissa) & ((1u << size_exponent) - 1);
     uint32_t res_mantissa = res & ((1u << size_mantissa) - 1);
 
-
-
-
-    printf(">------------------------------\nResult calculation in Min/Max " 
-      "submodule:\n");
+    printf(">------------------------------\nResult calculation in Min/Max "
+           "submodule:\n");
     printf("Sign: %u, Exponent: %u, Mantissa: %u\n", res_sign, res_exp,
-            res_mantissa);
-     printf("Result as bit pattern (uint32_t): %u\n", res);
+           res_mantissa);
+    printf("Result as bit pattern (uint32_t): %u\n", res);
     // printf("Result as float: %f\n", ro_result_float);
-     printf(">------------------------------\n");
+    printf(">------------------------------\n");
 
     ro.write(res);
   }
