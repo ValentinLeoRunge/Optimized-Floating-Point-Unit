@@ -99,11 +99,6 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
     uint32_t a_mantissa = a & mantissa_mask;
     uint32_t b_mantissa = b & mantissa_mask;
 
-    if (a_sign) {
-      nan.write(true);
-      return;
-    }
-
     // add leading 1 to mantissa
     uint64_t a_mantissa_explicit = (1 << size_mantissa) | a_mantissa;
     uint64_t b_mantissa_explicit = (1 << size_mantissa) | b_mantissa;
