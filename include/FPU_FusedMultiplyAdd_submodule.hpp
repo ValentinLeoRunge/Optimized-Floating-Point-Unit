@@ -61,33 +61,81 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     uint32_t b_bits = r2.read();
     uint32_t c_bits = r3.read();
 
+	//Special cases und Signale
+
+	/*
+		wann werden wir 0
+		-> r3 oder r2 ist 0 und r1 ist null
+		-> r3 * r2 = -r1
+
+		--- Exponentenabhängig ---
+		underflow:
+		der kleinste Exponent ist 1 -> wenn der Exponent kleiner wird handelt es sich um einen underflow
+		overflow:
+		der größte Exponent ist nur 1 und dann eine 0 -> wenn der Exponent größer wird handelt es sich um einen overflow
+
+		--- Mantissenabhängig ---
+		inexact:
+		tritt auf wenn
+		Ergebnis einer Mantissenberechnung hat mehr Bits als dafür vorhanden sind
+
+	*/
+
     // handle special multiplication cases:
     // 1) INF * 0 = NAN
     // 2) x * 0 = 0
     // 3) x * NAN = NAN
 
     // any infinity multiplied by zero is nan
-    if ((isInf(a_bits, size_exponent, size_mantissa) && isZero(b_bits)) ||
-        (isInf(b_bits, size_exponent, size_mantissa) && isZero(a_bits))) {
-      nan.write(true);
-      ro.write(getNan());
-      return;
-    }
+    //if ((isInf(a_bits, size_exponent, size_mantissa) && isZero(b_bits)) ||
+    //    (isInf(b_bits, size_exponent, size_mantissa) && isZero(a_bits))) {
+    //  nan.write(true);
+    //  ro.write(getNan());
+    //   return;
+    //}
 
     // any multiplication with 0 is 0
-    if (isZero(a_bits) || isZero(b_bits)) {
-      zero.write(true);
-      ro.write(0);
-      return;
-    }
+    //if (isZero(a_bits) || isZero(b_bits)) {
+      //zero.write(true); -> result may not be zero if r1 is not zero
+    //  ro.write(0);
+    //  return;
+    //}
 
     // any multiplication with nan is nan
-    if (isNan(a_bits, size_exponent, size_mantissa) ||
-        isNan(b_bits, size_exponent, size_mantissa)) {
-      nan.write(true);
-      ro.write(getNan());
-      return;
+    //if (isNan(a_bits, size_exponent, size_mantissa) ||
+    //    isNan(b_bits, size_exponent, size_mantissa)) {
+    //  nan.write(true);
+    //  ro.write(getNan());
+    //  return;
+    //}
+
+
+	//Multiplikation Special Cases
+	//inf * 0 = nan
+	// any infinity multiplied by zero is nan
+    if ((isInf(c_bits, size_exponent, size_mantissa) && isZero(b_bits)) ||
+        (isInf(b_bits, size_exponent, size_mantissa) && isZero(c_bits))) {
+    	nan.write(true);
+    	ro.write(getNan());
+    	return;
     }
+
+	//0*nan = 0
+	// any multiplication with 0 is 0
+    if (isZero(c_bits) 	|| isZero(b_bits)) {
+      //zero.write(true); -> result may not be zero if r1 is not zero
+      //ro.write(0);
+	  //return;
+    }
+
+	//x*nan = nan
+	if (isNan(c_bits, size_exponent, size_mantissa) ||
+        isNan(b_bits, size_exponent, size_mantissa)) {
+    	nan.write(true);
+        ro.write(getNan());
+        return;
+    //}
+
 
     // constants
     uint32_t bias = (1 << (size_exponent - 1)) - 1;
@@ -426,6 +474,22 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     printf("FMA finished");
     printf("\n-----------------------------------------------------------------"
            "-----------\n");
+
+	//TODO zero
+	//wird gesetzt wenn ergebnis 0 ist
+	if (rounded_ro_result == 0){
+		zero.write(true);
+	}
+	//TODO sign -
+	//wird gesetzt wenn vorzeichen von result - ist
+	if (ro_sign == 1){
+		sign.write(true);
+	}
+
+	//TODO overflow
+	//TODO underlow
+	//TODO inexact
+	//TODO nan
 
     ro.write(rounded_ro_result);
   }
