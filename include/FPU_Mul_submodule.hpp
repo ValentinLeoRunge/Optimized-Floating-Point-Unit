@@ -154,6 +154,9 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
     int leading_bit_pos = 2 * size_mantissa + 1;
     if (ro_mantissa & (1ULL << leading_bit_pos)) {
       // leading 1 two before '.'
+      if (ro_mantissa & 1) {
+        inexact.write(true);
+      }
       ro_mantissa >>= 1;
       ro_exponent++;
     } else if (ro_mantissa & (1ULL << (leading_bit_pos - 1))) {
@@ -175,6 +178,11 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
     // extract rounding bits
     bool round_bit = (ro_mantissa >> (size_mantissa - 1)) & 1;
     bool sticky_bit = (ro_mantissa & ((1ULL << (size_mantissa - 1)) - 1)) != 0;
+
+    // set inexact flag if anything was truncated during normalization
+    if (round_bit || sticky_bit) {
+      inexact.write(true);
+    }
 
     // round
     bool increment = false;
@@ -216,7 +224,6 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
       if (ro_mantissa_normalized > mantissa_mask) {
         ro_mantissa_normalized &= mantissa_mask;
         ro_exponent++;
-        inexact.write(true);
       }
     }
 
@@ -232,20 +239,95 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
       return;
     }
 
-    // check for underflow, subnormals to zero
+    // check for subnormals
     if (ro_exponent <= 0) {
-      underflow.write(true);
-      ro.write(0);
+      int64_t shift = 1 - ro_exponent;
+      bool is_subnormal = ((uint64_t)ro_mantissa_normalized >> shift) != 0;
+
+      bool sub_round_bit = (ro_mantissa_normalized >> (shift - 1) & 1);
+      bool sub_sticky_bit =
+          (ro_mantissa_normalized & ((1ULL << (shift - 1)) - 1)) != 0;
+
+      if (!is_subnormal || sub_round_bit || sub_sticky_bit) {
+        // rounded subnormals also underflow
+        underflow.write(true);
+      }
+
+      if (shift >= 64) {
+        // number too small to be a subnormal
+        printf("Complete underflow to zero.\n");
+        ro.write(0);
+        zero.write(true);
+        done_event.notify();
+        return;
+      }
+
+      uint64_t subnormal_mantissa = ((uint64_t)ro_mantissa_normalized) >> shift;
+
+      // set inexact flag if anything was truncated during shift
+      if (sub_round_bit || sub_sticky_bit) {
+        inexact.write(true);
+      }
+
+      // round subnormals
+      bool sub_increment = false;
+      switch (round_mode) {
+      case 0:
+        // round to nearest, ties to even
+        if (sub_round_bit && (sub_sticky_bit || (subnormal_mantissa & 1))) {
+          sub_increment = true;
+        }
+        break;
+      case 1:
+        // round to nearest, ties away from zero
+        if (sub_round_bit) {
+          sub_increment = true;
+        }
+        break;
+      case 2:
+        // round toward zero
+        // truncate -> do nothing
+        break;
+      case 3:
+        // round toward +INF
+        if (!ro_sign && (sub_round_bit || sub_sticky_bit)) {
+          sub_increment = true;
+        }
+        break;
+      case 4:
+        // round toward -INF
+        if (ro_sign && (sub_round_bit || sub_sticky_bit)) {
+          sub_increment = true;
+        }
+        break;
+      default:
+        break;
+      }
+
+      if (sub_increment) {
+        subnormal_mantissa++;
+        if (subnormal_mantissa > mantissa_mask) {
+          // subnormal round up beyond subnormal range
+          ro.write(0);
+          zero.write(true);
+          done_event.notify();
+          return;
+        }
+      }
+
+      // compose subnormal result
+      uint32_t ro_result = (ro_sign << 31) | (0 << size_mantissa) |
+                           (subnormal_mantissa & mantissa_mask);
+      ro.write(ro_result);
+      sign.write(ro_sign);
       done_event.notify();
       return;
     }
 
-    // compose in IEEE 754 format
+    // compose result
     uint32_t ro_result = (ro_sign << 31) |
                          ((ro_exponent & exponent_mask) << size_mantissa) |
                          (ro_mantissa_normalized & mantissa_mask);
-
-    // write final outputs
     sign.write(ro_sign);
     ro.write(ro_result);
 
