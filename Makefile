@@ -18,7 +18,7 @@ TARGET := project
 SCPATH = $(SYSTEMC_HOME)
 
 # Compiler and flags
-CXXFLAGS := -std=c++14  -I$(SCPATH)/include -L$(SCPATH)/lib -lsystemc -lm -Wall -Wextra
+CXXFLAGS := -std=c++14  -I$(SCPATH)/include -L$(SCPATH)/lib -lsystemc -lm
 
 # ---------------------------------------
 # CONFIGURATION END
