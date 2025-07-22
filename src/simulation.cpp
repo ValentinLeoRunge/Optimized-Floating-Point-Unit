@@ -1,6 +1,5 @@
 #include "../include/simulation.hpp"
 #include "../include/FPU.hpp"
-#include "sysc/kernel/sc_wait.h"
 #include <systemc>
 
 using namespace sc_core;

@@ -12,13 +12,14 @@
 #include <systemc.h>
 
 // c++ function from simulation.cpp
-extern struct Result run_simulation(uint32_t cylces, const char *tracefile,
+extern struct Result run_simulation(uint32_t cycles, const char *tracefile,
                                     uint8_t sizeExponent, uint8_t sizeMantissa,
                                     uint8_t roundMode, uint32_t numRequests,
                                     struct Request *requests);
 
 const char *usage_msg =
-    "\nUsage: %s [options] <file>      Execute Floating-Point Calculations\n"
+    "\nUsage: %s [options] <file>      Execute Floating-Point "
+    "Calculations\n"
     "    or %s -h                    Show help message and exit\n";
 
 const char *help_msg =
@@ -87,6 +88,54 @@ int convert_uint32_t(char *c, uint32_t *i) {
   return 0;
 }
 
+// get +NAN
+uint32_t getPosNan(uint8_t size_exponent, uint8_t size_mantissa) {
+  uint32_t exponent = ((1U << size_exponent) - 1) << size_mantissa;
+  uint32_t mantissa = 1U << (size_mantissa - 1);
+  uint32_t sign = 0;
+  return sign | exponent | mantissa;
+}
+
+// get -NAN
+uint32_t getNegNan(uint8_t size_exponent, uint8_t size_mantissa) {
+  uint32_t exponent = ((1U << size_exponent) - 1) << size_mantissa;
+  uint32_t mantissa = 1U << (size_mantissa - 1);
+  uint32_t sign = 1;
+  return sign | exponent | mantissa;
+}
+
+// get +INF
+uint32_t getPosInf(uint8_t sizeExponent, uint8_t sizeMantissa) {
+  // IEEE 754 +inf: sign 0, exp all 1, mant all 0
+  uint32_t exponent = (1 << sizeExponent) - 1;
+  uint32_t mantissa = 0;
+  uint32_t sign = 0;
+  return (sign << (sizeExponent + sizeMantissa)) | (exponent << sizeMantissa) |
+         mantissa;
+}
+
+// get -INF
+uint32_t getNegInf(uint8_t sizeExponent, uint8_t sizeMantissa) {
+  // IEEE 754 -inf: sign 1, exp all 1, mant all 0
+  uint32_t exponent = (1 << sizeExponent) - 1;
+  uint32_t mantissa = 0;
+  uint32_t sign = 1;
+  return (sign << (sizeExponent + sizeMantissa)) | (exponent << sizeMantissa) |
+         mantissa;
+}
+
+// Helper to compare two strings, ignoring case
+bool equals_ignore_case(const char *str1, const char *str2) {
+  while (*str1 && *str2) {
+    if (tolower((unsigned char)*str1) != tolower((unsigned char)*str2)) {
+      return false;
+    }
+    str1++;
+    str2++;
+  }
+  return *str1 == '\0' && *str2 == '\0';
+}
+
 // Helper function to convert integers to 32 bit numbers in IEEE 754 standard.
 uint32_t integer_to_32_bit_register(uint8_t size_exponent,
                                     uint8_t size_mantissa, int32_t value) {
@@ -136,7 +185,7 @@ uint32_t integer_to_32_bit_register(uint8_t size_exponent,
   uint32_t result = (sign << 31) | (exponent << size_mantissa) |
                     (mantissa & ((1U << size_mantissa) - 1));
 
-  // printf("Integer %d encoded to 0x%08X\n", value, result);
+  printf("Integer %d encoded to 0x%08X\n", value, result);
   return result;
 }
 
@@ -203,6 +252,25 @@ bool read_operand(const char *str, uint32_t *reg, int line_counter,
   if (str == NULL || strlen(str) == 0) {
     fprintf(stderr, "Empty operand in %s, line %d\n", file_path, line_counter);
     return false;
+  }
+
+  // handle special string inputs
+  if (equals_ignore_case(str, "inf") || equals_ignore_case(str, "+inf") ||
+      equals_ignore_case(str, "infinity") ||
+      equals_ignore_case(str, "+infinity")) {
+    *reg = getPosInf(size_exponent, size_mantissa);
+    return true;
+  } else if (equals_ignore_case(str, "-inf") ||
+             equals_ignore_case(str, "-infinity")) {
+    *reg = getNegInf(size_exponent, size_mantissa);
+    return true;
+  } else if (equals_ignore_case(str, "nan") ||
+             equals_ignore_case(str, "+nan")) {
+    *reg = getPosNan(size_exponent, size_mantissa);
+    return true;
+  } else if (equals_ignore_case(str, "-nan")) {
+    *reg = getNegNan(size_exponent, size_mantissa);
+    return true;
   }
 
   char *next;
