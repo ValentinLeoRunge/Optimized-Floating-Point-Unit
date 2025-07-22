@@ -2,7 +2,6 @@
 #define FPU_MUL_SUBMODULE_HPP
 
 #include "FPU_Utils.hpp"
-#include "sysc/datatypes/fx/scfx_ieee.h"
 #include <cstdint>
 #include <stdint.h>
 #include <systemc>
