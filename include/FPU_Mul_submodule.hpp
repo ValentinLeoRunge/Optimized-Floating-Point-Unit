@@ -235,8 +235,7 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
     // check for underflow, subnormals to zero
     if (ro_exponent <= 0) {
       underflow.write(true);
-      // return zero with correct sign
-      ro.write(ro_sign << 31);
+      ro.write(0);
       done_event.notify();
       return;
     }
@@ -252,10 +251,10 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
 
     // DEBUG PRINT: Result of internal calculation
     printf("Result calculation in Mul submodule:\n");
-    printf("> Input a: %u, Input b: %u\n", a, b);
-    printf("> Sign: %u, Exponent: %u, Mantissa: %u\n", ro_sign, ro_exponent,
+    printf("> Input a: 0x%08X, Input b: 0x%08X\n", a, b);
+    printf("> Sign: %u, Exponent: %u, Mantissa: 0x%08X\n", ro_sign, ro_exponent,
            ro_mantissa_normalized);
-    printf("> Result as bit pattern (uint32_t): %u\n", ro_result);
+    printf("> Result as bit pattern: 0x%08X\n", ro_result);
 
     done_event.notify();
   }

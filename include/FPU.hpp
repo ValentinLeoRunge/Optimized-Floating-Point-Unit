@@ -118,8 +118,7 @@ SC_MODULE(FPU) {
     minMax->nan(minmax_nan);
 
     SC_THREAD(select_outputs);
-    sensitive << addSub->done_event << mul->done_event << fma->done_event
-              << minmax_ro;
+    sensitive << addSub->done_event << mul->done_event << fma->done_event;
 
     SC_THREAD(update);
     sensitive << clk.pos();
