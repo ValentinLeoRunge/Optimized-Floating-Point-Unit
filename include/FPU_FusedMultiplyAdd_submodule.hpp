@@ -226,15 +226,16 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
       uint8_t bc_sign = c_sign ^ b_sign;
 
       // calculate exponent
-      bc_exponent = c_exponent + b_exponent -
-                    bias; // TODO: Hier kann Overflow/ Underflow entstehen
+	if ((c_exponent + b_exponent - bias) > bias){
+		overflow.write(true);
+	}
+      bc_exponent = c_exponent + b_exponent - bias; // TODO: Hier kann Overflow/ Underflow entstehen
 
       // calculate mantissa
       bc_mantissa =
           c_mantissa_explicit *
           b_mantissa_explicit; // hier passieren keine Rundungsfehler, da
                                // bc_mantissa 64 bits hat - max 62 davon benutzt
-      uint32_t bc_exponent = c_exponent + b_exponent - bias;
 
       // calculate mantissa
       uint64_t bc_mantissa = c_mantissa_explicit * b_mantissa_explicit;
@@ -250,7 +251,6 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
         01: we are done
         10: we want to shift the mantissa to the right by 1
         11: we want to shift the mantissa to the right by 1
-
       */
 
       printf("Looking at the Leading bits\n");
@@ -409,8 +409,7 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
     // TODO 2.1 make Exponents equal
     uint32_t ro_exponent;
 
-    if (a_exponent <
-        bc_exponent) { // HIER KÖNNEN DIE ERSTEN RUNDUNGSFEHLER AUFTRETEN!!!
+    if (a_exponent < bc_exponent) { // HIER KÖNNEN DIE ERSTEN RUNDUNGSFEHLER AUFTRETEN!!!
       if (a_mantissa_explicit << (64 - (bc_exponent - a_exponent)) !=
           0) { // INEXACT??
         inexact.write(true);
@@ -511,7 +510,7 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
     //    }
 
     uint32_t ro_mantissa_final =
-        (ro_mantissa >> 32) & ((1UL << (size_mantissa + 1)) - 1);
+        (ro_mantissa >> 32) & ((1UL << (size_mantissa)) - 1);
     bool lastBit = (ro_mantissa << 32) >> 63;
 
     printf("Result:\n");
@@ -583,6 +582,14 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
     if (ro_sign == 1) {
       sign.write(true);
     }
+
+	if (ro_exponent == 0 && ro_mantissa != 0){
+		underflow.write(true);
+	}
+
+	if (isInf(ro_result, size_exponent, size_mantissa)){
+		overflow.write(true);
+	}
 
     // TODO overflow
     // TODO underlow
