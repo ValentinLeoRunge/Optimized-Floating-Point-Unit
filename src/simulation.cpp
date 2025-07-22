@@ -1,5 +1,6 @@
 #include "../include/simulation.hpp"
 #include "../include/FPU.hpp"
+#include <cstring>
 #include <systemc>
 
 using namespace sc_core;
