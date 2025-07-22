@@ -2,6 +2,7 @@
 #define FPU_MUL_SUBMODULE_HPP
 
 #include "FPU_Utils.hpp"
+#include "sysc/datatypes/fx/scfx_ieee.h"
 #include <cstdint>
 #include <stdint.h>
 #include <systemc>
@@ -10,7 +11,9 @@ using namespace sc_core;
 using namespace sc_dt;
 
 // helper functions
+using fpu_utils::getNegInf;
 using fpu_utils::getNegNan;
+using fpu_utils::getPosInf;
 using fpu_utils::getPosNan;
 using fpu_utils::isNegInf;
 using fpu_utils::isNegNan;
@@ -108,8 +111,8 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
     }
 
     // any multiplication with -nan is -nan
-    else if (isPosNan(a, size_exponent, size_mantissa) ||
-             isPosNan(b, size_exponent, size_mantissa)) {
+    else if (isNegNan(a, size_exponent, size_mantissa) ||
+             isNegNan(b, size_exponent, size_mantissa)) {
       printf("Special case -NAN * x, where x != 0, in Mul submodule.\n");
       nan.write(true);
       ro.write(getNegNan(size_exponent, size_mantissa));
@@ -130,66 +133,118 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
     uint32_t a_mantissa = a & mantissa_mask;
     uint32_t b_mantissa = b & mantissa_mask;
 
-    // add leading 1 to mantissa
-    uint64_t a_mantissa_explicit = (1 << size_mantissa) | a_mantissa;
-    uint64_t b_mantissa_explicit = (1 << size_mantissa) | b_mantissa;
+    // add leading 1 to mantissa, except for subnormals
+    uint64_t a_mantissa_explicit =
+        (a_exponent == 0) ? a_mantissa : ((1ULL << size_mantissa) | a_mantissa);
+    uint64_t b_mantissa_explicit =
+        (b_exponent == 0) ? b_mantissa : ((1ULL << size_mantissa) | b_mantissa);
 
     // determine sign
     uint8_t ro_sign = a_sign ^ b_sign;
 
-    // calculate exponent
-    uint32_t ro_exponent = a_exponent + b_exponent - bias;
+    // calculate exponent sum
+    int64_t ro_exponent =
+        (int64_t)a_exponent + (int64_t)b_exponent - (int64_t)bias;
 
-    // calculate mantissa
+    // calculate mantissa product
+    // product is up to 2*(size_mantissa + 1) bits wide
     uint64_t ro_mantissa = a_mantissa_explicit * b_mantissa_explicit;
 
     // normalize mantissa and adjust exponent
-    if (ro_mantissa & (1 << (2 * size_mantissa))) {
+    int leading_bit_pos = 2 * size_mantissa + 1;
+    if (ro_mantissa & (1ULL << leading_bit_pos)) {
+      // leading 1 two before '.'
       ro_mantissa >>= 1;
       ro_exponent++;
+    } else if (ro_mantissa & (1ULL << (leading_bit_pos - 1))) {
+      // leading 1 one before '.' -> nothing to be done
+    } else {
+      // leading 1 after '.'
+      while (((ro_mantissa & (1ULL << (leading_bit_pos - 1))) == 0) &&
+             ro_exponent > 0) {
+        ro_mantissa <<= 1;
+        ro_exponent--;
+      }
     }
 
     // extract normalized mantissa
+    uint64_t mantissa_mask_64 = ((1ULL << size_mantissa) - 1);
     uint32_t ro_mantissa_normalized =
-        (ro_mantissa >> size_mantissa) & mantissa_mask;
+        (ro_mantissa >> (size_mantissa)) & mantissa_mask_64;
+
+    // extract rounding bits
+    bool round_bit = (ro_mantissa >> (size_mantissa - 1)) & 1;
+    bool sticky_bit = (ro_mantissa & ((1ULL << (size_mantissa - 1)) - 1)) != 0;
+
+    // round
+    bool increment = false;
+    switch (round_mode) {
+    case 0:
+      // round to nearest, ties to even
+      if (round_bit && (sticky_bit || (ro_mantissa_normalized & 1))) {
+        increment = true;
+      }
+      break;
+    case 1:
+      // round to nearest, ties away from zero
+      if (round_bit) {
+        increment = true;
+      }
+      break;
+    case 2:
+      // round toward zero
+      // truncate -> do nothing
+      break;
+    case 3:
+      // round toward +INF
+      if (!ro_sign && (round_bit || sticky_bit)) {
+        increment = true;
+      }
+      break;
+    case 4:
+      // round toward -INF
+      if (ro_sign && (round_bit || sticky_bit)) {
+        increment = true;
+      }
+      break;
+    default:
+      break;
+    }
+
+    if (increment) {
+      ro_mantissa_normalized++;
+      if (ro_mantissa_normalized > mantissa_mask) {
+        ro_mantissa_normalized &= mantissa_mask;
+        ro_exponent++;
+        inexact.write(true);
+      }
+    }
+
+    // check for overflow
+    if (ro_exponent >= (int64_t)exponent_mask) {
+      overflow.write(true);
+      if (ro_sign) {
+        ro.write(getNegInf(size_exponent, size_mantissa));
+      } else {
+        ro.write(getPosInf(size_exponent, size_mantissa));
+      }
+      done_event.notify();
+      return;
+    }
+
+    // check for underflow, subnormals to zero
+    if (ro_exponent <= 0) {
+      underflow.write(true);
+      // return zero with correct sign
+      ro.write(ro_sign << 31);
+      done_event.notify();
+      return;
+    }
 
     // compose in IEEE 754 format
     uint32_t ro_result = (ro_sign << 31) |
                          ((ro_exponent & exponent_mask) << size_mantissa) |
                          (ro_mantissa_normalized & mantissa_mask);
-
-    // round
-    bool lastBit = (ro_mantissa << (size_mantissa - 1)) >> 31;
-
-    if (round_mode == 0 && lastBit) {
-      // round to nearest, ties to even
-      bool beforeLastBit = (ro_mantissa << (size_mantissa - 2)) >> 31;
-      if (beforeLastBit) {
-        ro_mantissa++;
-      } else {
-        ro_mantissa--;
-      }
-    } else if (round_mode == 1 && lastBit) {
-      // round to nearest, ties away from zero
-      ro_mantissa++;
-    } else if (round_mode == 2) {
-      // round toward zero
-      // do nothing
-    } else if (round_mode == 3 && lastBit) {
-      // round toward +inf
-      if (ro_sign == 0) {
-        ro_mantissa++;
-      } else {
-        // do nothing
-      }
-    } else if (round_mode == 4 && lastBit) {
-      // round toward -inf
-      if (ro_sign == 0) {
-        // do nothing
-      } else {
-        ro_mantissa++;
-      }
-    }
 
     // write final outputs
     sign.write(ro_sign);
@@ -197,6 +252,7 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
 
     // DEBUG PRINT: Result of internal calculation
     printf("Result calculation in Mul submodule:\n");
+    printf("> Input a: %u, Input b: %u\n", a, b);
     printf("> Sign: %u, Exponent: %u, Mantissa: %u\n", ro_sign, ro_exponent,
            ro_mantissa_normalized);
     printf("> Result as bit pattern (uint32_t): %u\n", ro_result);
