@@ -10,9 +10,12 @@ using namespace sc_core;
 using namespace sc_dt;
 
 // helper functions
-using fpu_utils::getNan;
-using fpu_utils::isInf;
-using fpu_utils::isNan;
+using fpu_utils::getNegNan;
+using fpu_utils::getPosNan;
+using fpu_utils::isNegInf;
+using fpu_utils::isNegNan;
+using fpu_utils::isPosInf;
+using fpu_utils::isPosNan;
 using fpu_utils::isZero;
 
 SC_MODULE(FPU_MUL_SUBMODULE) {
@@ -65,12 +68,22 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
     // 2) x * 0 = 0
     // 3) x * NAN = NAN
 
-    // any infinity multiplied by zero is nan
-    if ((isInf(a, size_exponent, size_mantissa) && isZero(b)) ||
-        (isInf(b, size_exponent, size_mantissa) && isZero(a))) {
-      printf("Special case +/-INF * 0 in Mul submodule.\n");
+    // positive infinity multiplied by zero is +NAN
+    if ((isPosInf(a, size_exponent, size_mantissa) && isZero(b)) ||
+        (isPosInf(b, size_exponent, size_mantissa) && isZero(a))) {
+      printf("Special case +INF * 0 in Mul submodule.\n");
       nan.write(true);
-      ro.write(getNan());
+      ro.write(getPosNan(size_exponent, size_mantissa));
+      done_event.notify();
+      return;
+    }
+
+    // negative infinity multiplied by zero is -NAN
+    else if ((isNegInf(a, size_exponent, size_mantissa) && isZero(b)) ||
+             (isNegInf(b, size_exponent, size_mantissa) && isZero(a))) {
+      printf("Special case -INF * 0 in Mul submodule.\n");
+      nan.write(true);
+      ro.write(getNegNan(size_exponent, size_mantissa));
       done_event.notify();
       return;
     }
@@ -84,12 +97,22 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
       return;
     }
 
-    // any multiplication with nan is nan
-    else if (isNan(a, size_exponent, size_mantissa) ||
-             isNan(b, size_exponent, size_mantissa)) {
-      printf("Special case NAN * x, where x != 0, in Mul submodule.\n");
+    // any multiplication with +nan is +nan
+    else if (isPosNan(a, size_exponent, size_mantissa) ||
+             isPosNan(b, size_exponent, size_mantissa)) {
+      printf("Special case +NAN * x, where x != 0, in Mul submodule.\n");
       nan.write(true);
-      ro.write(getNan());
+      ro.write(getPosNan(size_exponent, size_mantissa));
+      done_event.notify();
+      return;
+    }
+
+    // any multiplication with -nan is -nan
+    else if (isPosNan(a, size_exponent, size_mantissa) ||
+             isPosNan(b, size_exponent, size_mantissa)) {
+      printf("Special case -NAN * x, where x != 0, in Mul submodule.\n");
+      nan.write(true);
+      ro.write(getNegNan(size_exponent, size_mantissa));
       done_event.notify();
       return;
     }
@@ -136,6 +159,37 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
                          (ro_mantissa_normalized & mantissa_mask);
 
     // round
+    bool lastBit = (ro_mantissa << (size_mantissa - 1)) >> 31;
+
+    if (round_mode == 0 && lastBit) {
+      // round to nearest, ties to even
+      bool beforeLastBit = (ro_mantissa << (size_mantissa - 2)) >> 31;
+      if (beforeLastBit) {
+        ro_mantissa++;
+      } else {
+        ro_mantissa--;
+      }
+    } else if (round_mode == 1 && lastBit) {
+      // round to nearest, ties away from zero
+      ro_mantissa++;
+    } else if (round_mode == 2) {
+      // round toward zero
+      // do nothing
+    } else if (round_mode == 3 && lastBit) {
+      // round toward +inf
+      if (ro_sign == 0) {
+        ro_mantissa++;
+      } else {
+        // do nothing
+      }
+    } else if (round_mode == 4 && lastBit) {
+      // round toward -inf
+      if (ro_sign == 0) {
+        // do nothing
+      } else {
+        ro_mantissa++;
+      }
+    }
 
     // write final outputs
     sign.write(ro_sign);

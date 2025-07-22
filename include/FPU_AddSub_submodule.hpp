@@ -2,7 +2,6 @@
 #define FPU_ADDSUB_SUBMODULE_HPP
 
 #include "FPU_Utils.hpp"
-#include "sysc/kernel/sc_time.h"
 #include <cstdint>
 #include <cstdio>
 #include <stdint.h>
@@ -12,9 +11,10 @@ using namespace sc_core;
 using namespace sc_dt;
 
 // helper functions
-using fpu_utils::getNan;
-using fpu_utils::getNegativeInf;
-using fpu_utils::getPositiveInf;
+using fpu_utils::getNegInf;
+using fpu_utils::getNegNan;
+using fpu_utils::getPosInf;
+using fpu_utils::getPosNan;
 using fpu_utils::isNegInf;
 using fpu_utils::isPosInf;
 using fpu_utils::isZero;
@@ -125,7 +125,7 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
              (isPosInf(b, size_exponent, size_mantissa) && a_sign)) {
       printf("Special case INF + x, where x > 0, in AddSub submodule.\n");
       overflow.write(true);
-      ro.write(getPositiveInf(size_exponent, size_mantissa));
+      ro.write(getPosInf(size_exponent, size_mantissa));
       done_event.notify();
       return;
     }
@@ -136,7 +136,7 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
       printf("Special case -INF + x, where x < 0, in AddSub submodule.\n");
       overflow.write(true);
       sign.write(true);
-      ro.write(getNegativeInf(size_exponent, size_mantissa));
+      ro.write(getNegInf(size_exponent, size_mantissa));
       done_event.notify();
       return;
     }
@@ -148,7 +148,7 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
               isNegInf(a, size_exponent, size_mantissa))) {
       printf("Special case INF + -INF in AddSub submodule.\n");
       nan.write(true);
-      ro.write(getNan());
+      ro.write(getPosNan(size_exponent, size_mantissa));
       done_event.notify();
       return;
     }

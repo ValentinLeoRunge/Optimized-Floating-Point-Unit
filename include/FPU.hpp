@@ -211,11 +211,11 @@ SC_MODULE(FPU) {
 
   // Wrapper functions to comply with assignment demands
   uint32_t getPositiveInf() {
-    return fpu_utils::getPositiveInf(sizeExponent, sizeMantissa);
+    return fpu_utils::getPosInf(sizeExponent, sizeMantissa);
   }
 
   uint32_t getNegativeInf() {
-    return fpu_utils::getNegativeInf(sizeExponent, sizeMantissa);
+    return fpu_utils::getNegInf(sizeExponent, sizeMantissa);
   }
 
   double getMax() { return fpu_utils::getMax(sizeExponent, sizeMantissa); }
