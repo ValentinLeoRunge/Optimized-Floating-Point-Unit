@@ -100,52 +100,43 @@ uint32_t integer_to_32_bit_register(uint8_t size_exponent,
     exit(EXIT_FAILURE);
   }
 
-  uint32_t result = 0;
+  // zero check
+  if (value == 0) {
+    return 0;
+  }
 
-  // Set sign bit only if number is negative
+  uint32_t sign = 0;
+  uint32_t abs_value = value;
+
   if (value < 0) {
-    result = 1 << 31;
-    value = -value;
+    sign = 1;
+    abs_value = -value;
   }
 
-  // Normalize value to extract exponent and mantissa
-  int32_t mantissa = value;
-  int exponent = 31;
-  while ((mantissa & 0x80000000) != 0x80000000) {
-    mantissa <<= 1;
-    exponent--;
+  // Find position of leading 1
+  int msb_index = 31;
+  while ((abs_value & (1U << msb_index)) == 0 && msb_index > 0) {
+    msb_index--;
   }
 
-  int mantissa_length = exponent;
+  int bias = (1 << (size_exponent - 1)) - 1;
+  int exponent = bias + msb_index;
 
-  // Align mantissa to correct position
-  mantissa <<= 1;
-  mantissa >>= (31 - exponent);
-
-  // Calculate bias and apply it to exponent
-  uint32_t bias = (1 << (size_exponent - 1)) - 1;
-  exponent += bias;
-
-  // Bounds check for exponent and mantissa
-  int max_exponent = (1 << size_exponent) - 1;
-  if (exponent > max_exponent) {
-    fprintf(stderr, "Exponent does not fit in %d bits.\n", size_exponent);
+  // Bound check exponent
+  if (exponent >= (1 << size_exponent)) {
+    fprintf(stderr, "\nExponent overflow: cannot encode %d in %d bits.\n",
+            exponent, size_exponent);
     exit(EXIT_FAILURE);
   }
 
-  int max_mantissa = (1 << size_mantissa) - 1;
-  if (mantissa > max_mantissa) {
-    fprintf(stderr, "Mantissa does not fit in %d bits.\n", size_mantissa);
-    exit(EXIT_FAILURE);
-  }
+  // remove leading 1, shift remainin bits to mantissa
+  uint32_t shifted_value = abs_value << (31 - msb_index);
+  uint32_t mantissa = (shifted_value << 1) >> (32 - size_mantissa);
 
-  // Shift exponent into position and add to result
-  result |= (exponent << size_mantissa);
+  uint32_t result = (sign << 31) | (exponent << size_mantissa) |
+                    (mantissa & ((1U << size_mantissa) - 1));
 
-  // Shift mantissa into position and add to result
-  mantissa <<= (30 - size_exponent) - mantissa_length;
-  result |= mantissa;
-
+  // printf("Integer %d encoded to 0x%08X\n", value, result);
   return result;
 }
 
