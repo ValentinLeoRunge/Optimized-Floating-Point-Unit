@@ -168,11 +168,13 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     //  any multiplication with 0 is 0
 	// any multiplication with inf is inf
     if ( (isZero(c_bits) || isZero(b_bits)) || ( isInf(c_bits, size_exponent, size_mantissa) || isInf(b_bits, size_exponent, size_mantissa))) {
-      printf(">>>SPECIAL CASE: x * 0 = 0<<<");
 	  bc_sign = ((c_bits >> 31) & 1) ^ ((b_bits >> 31) & 1);
 	if (isInf(c_bits, size_exponent, size_mantissa) || isInf(b_bits, size_exponent, size_mantissa)){
+		printf(">>>SPECIAL CASE: x * inf = inf<<<");
 		bc_exponent = exponent_mask;
 		bc_mantissa = 0;
+	} else {
+		printf(">>>SPECIAL CASE: x * 0 = 0<<<");
 	}
 
       // zero.write(true); -> result may not be zero if r1 is not zero
@@ -395,7 +397,11 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
 }
     */
 
-    // cb + nan = nan
+	//was kann alles passieren
+		//wir bekommen von oben +-0 oder +-inf
+		//a ist +-inf, +-nan
+
+    // bc + nan = nan
     if (isNan(a_bits, size_exponent, size_mantissa)) {
       nan.write(true);
       ro.write(getPosNan(size_exponent, size_mantissa));
