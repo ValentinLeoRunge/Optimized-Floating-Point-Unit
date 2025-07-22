@@ -325,7 +325,7 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
         (1ULL << (64 - (size_exponent +1))) | ((uint64_t) a_mantissa << 32);
 
     uint64_t bc_mantissa_explicit =	//TODO check this part
-        (1ULL << (64 - (size_exponent +1))) | (bc_mantissa_normalized << (size_exponent +1)); // hier gehen keine bits verloren: max 63 + 1 bits = 64
+        (1ULL << (64 - (size_exponent+1))) | (bc_mantissa_normalized << (size_exponent +1)); // hier gehen keine bits verloren: max 63 + 1 bits = 64
 
     printf("Reading The Input a\n");
     printf("a:\n");
@@ -482,19 +482,19 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
     printf("We are normalizing the Mantissa\n");
 
     printf("Looking at the Leading bits\n");
-    if ((ro_mantissa >> (2 * size_mantissa)) == 1) {
+    if ((ro_mantissa >> (64 - (size_exponent +1))) == 1) {
       printf("->case 01\n");
-    } else if ((ro_mantissa >> (2 * size_mantissa)) == 2) {
+    } else if ((ro_mantissa >> (64 - (size_exponent +1))) == 2) {
       printf("->case 10\n");
       ro_mantissa >>= 1;
       ro_exponent++;
-    } else if ((ro_mantissa >> (2 * size_mantissa)) == 3) {
+    } else if ((ro_mantissa >> (64 - (size_exponent +1))) == 3) {
       printf("->case 11\n");
       ro_mantissa >>= 1;
       ro_exponent++;
     } else {
       printf("->case 00\n");
-      while ((ro_mantissa >> (2 * size_mantissa)) == 0) {
+      while ((ro_mantissa >> (64 - (size_exponent +1))) == 0) {
         ro_mantissa <<= 1;
         ro_exponent--;
       }
@@ -588,14 +588,9 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
       underflow.write(true);
     }
 
-    if (isInf(ro_result, size_exponent, size_mantissa)) {
+    if (ro_exponent == exponent_mask) {	//Exponent nur 1
       overflow.write(true);
     }
-
-    // TODO overflow
-    // TODO underlow
-    // TODO inexact
-    // TODO nan
 
     ro.write(rounded_ro_result);
 
