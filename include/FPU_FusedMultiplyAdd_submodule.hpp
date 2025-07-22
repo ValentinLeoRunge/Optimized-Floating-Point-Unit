@@ -129,11 +129,18 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     //  any infinity multiplied by zero is nan
     if ((isInf(c_bits, size_exponent, size_mantissa) && isZero(b_bits)) ||
         (isInf(b_bits, size_exponent, size_mantissa) && isZero(c_bits))) {
-      printf(">>>SPECIAL CASE: inf * 0 = nan<<<");
-      nan.write(true);
-      ro.write(getPosNan(size_exponent, size_mantissa));
-      done_event.notify();
-      return;
+      	printf(">>>SPECIAL CASE: inf * 0 = nan<<<");
+      	nan.write(true);
+
+		uint8_t signB = ((c_bits >> 31) & 1) ^ ((b_bits >> 31) & 1);
+		if (signB == 0){
+			ro.write(getPosNan(size_exponent, size_mantissa));
+      	} else {
+			ro.write(getNegNan(size_exponent, size_mantissa));
+			sign.write(true);
+		}
+		done_event.notify();
+      	return;
     }
 
     // x*nan = nan
@@ -141,7 +148,14 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
         isNan(b_bits, size_exponent, size_mantissa)) {
       printf(">>>SPECIAL CASE: x * nan = nan<<<");
       nan.write(true);
-      ro.write(getPosNan(size_exponent, size_mantissa));
+
+	uint8_t signB = ((c_bits >> 31) & 1) ^ ((b_bits >> 31) & 1);
+		if (signB == 0){
+			ro.write(getPosNan(size_exponent, size_mantissa));
+      	} else {
+			ro.write(getNegNan(size_exponent, size_mantissa));
+			sign.write(true);
+		}
       done_event.notify();
       return;
     }
@@ -152,8 +166,15 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     uint64_t bc_mantissa_normalized = 0;
     // 0*nan = 0
     //  any multiplication with 0 is 0
-    if (isZero(c_bits) || isZero(b_bits)) {
+	// any multiplication with inf is inf
+    if ( (isZero(c_bits) || isZero(b_bits)) || ( isInf(c_bits, size_exponent, size_mantissa) || isInf(b_bits, size_exponent, size_mantissa))) {
       printf(">>>SPECIAL CASE: x * 0 = 0<<<");
+	  bc_sign = ((c_bits >> 31) & 1) ^ ((b_bits >> 31) & 1);
+	if (isInf(c_bits, size_exponent, size_mantissa) || isInf(b_bits, size_exponent, size_mantissa)){
+		bc_exponent = exponent_mask;
+		bc_mantissa = 0;
+	}
+
       // zero.write(true); -> result may not be zero if r1 is not zero
       // ro.write(0);
       // done_event.notify();
@@ -227,8 +248,8 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
       uint8_t bc_sign = c_sign ^ b_sign;
 
       // calculate exponent
-      if ((c_exponent + b_exponent - bias) > bias) {
-        overflow.write(true);
+      if ((c_exponent + b_exponent - bias) > bias*2) {
+        inexact.write(true);
       }
       bc_exponent = c_exponent + b_exponent -
                     bias; // TODO: Hier kann Overflow/ Underflow entstehen
@@ -240,7 +261,7 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
                                // bc_mantissa 64 bits hat - max 62 davon benutzt
 
       // calculate mantissa
-      uint64_t bc_mantissa = c_mantissa_explicit * b_mantissa_explicit;
+      //uint64_t bc_mantissa = c_mantissa_explicit * b_mantissa_explicit;
 
       // normalize mantissa
       /*
@@ -261,13 +282,17 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
                                // passiert
       } else if ((bc_mantissa >> (size_mantissa * 2)) == 2) {
         printf("->case 10\n");
-        bc_mantissa >>= 1; // hier gehen keine bits verloren, da max 63 bits
-                           // benutzt (nur 1 shift)
+        if (bc_mantissa << (63) != 0){
+			inexact.write(true);
+		}
+		bc_mantissa >>= 1;
         bc_exponent++;
       } else if ((bc_mantissa >> (size_mantissa * 2)) == 3) {
         printf("->case 11\n");
-        bc_mantissa >>= 1; // hier gehen keine bits verloren, da max 63 bits
-                           // benutzt (nur 1 shift)
+        if (bc_mantissa << (63) != 0){
+			inexact.write(true);
+		}
+		bc_mantissa >>= 1;
         bc_exponent++;
       } else {
         printf("->case 00\n");
@@ -427,11 +452,11 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
       bc_exponent = a_exponent;
       ro_exponent = a_exponent;
     }
-    // TODO 2.2 add mantissa A and BC
-    bool ro_sign; // TODO HIER KÖNNEN WEITERE RUNDUNGSFEHLER AUFTRETEN
+    // TODO 2.2 add mantissa A and BC -> keine Rundungsfehler weil max 62 Bit benutzt für mantissen und 62 + 62 = max 64 bit
+    bool ro_sign;
     uint64_t ro_mantissa;
     if (a_sign == bc_sign) {
-      ro_mantissa = a_mantissa_explicit + bc_mantissa_explicit;
+	  ro_mantissa = a_mantissa_explicit + bc_mantissa_explicit;
       ro_sign = a_sign;
     } else {
       if (a_mantissa > bc_mantissa_normalized) {
@@ -486,11 +511,17 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
       printf("->case 01\n");
     } else if ((ro_mantissa >> (64 - (size_exponent +1))) == 2) {
       printf("->case 10\n");
+		if (ro_mantissa << (63) != 0){
+			inexact.write(true);
+		}
       ro_mantissa >>= 1;
       ro_exponent++;
     } else if ((ro_mantissa >> (64 - (size_exponent +1))) == 3) {
       printf("->case 11\n");
-      ro_mantissa >>= 1;
+	  if (ro_mantissa << (63) != 0){
+			inexact.write(true);
+		}
+	  ro_mantissa >>= 1;
       ro_exponent++;
     } else {
       printf("->case 00\n");
@@ -509,6 +540,10 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
     //      printf("Error causing part\n\n");
     //      ro_exponent++;
     //    }
+
+	if ((ro_mantissa << 32) != 0){
+		inexact.write(true);
+	}
 
     uint32_t ro_mantissa_final =
         (ro_mantissa >> 32) & ((1UL << (size_mantissa)) - 1);
@@ -589,7 +624,8 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
     }
 
     if (ro_exponent == exponent_mask) {	//Exponent nur 1
-      overflow.write(true);
+      	printf("result was inf when it was not expected to be");
+		overflow.write(true);
     }
 
     ro.write(rounded_ro_result);
