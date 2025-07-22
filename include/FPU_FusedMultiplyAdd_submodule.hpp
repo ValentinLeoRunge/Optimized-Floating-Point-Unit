@@ -320,12 +320,10 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     a_mantissa >>= (size_exponent + 1);
 
     uint64_t a_mantissa_explicit =
-        (1ULL << (64 - (size_exponent + 1))) | (a_mantissa << size_mantissa);
-    uint64_t bc_mantissa_explicit =
-        (1ULL << (64 - (size_exponent + 1))) |
-        (bc_mantissa_normalized
-         << (size_exponent +
-             1)); // hier gehen keine bits verloren: max 63 + 1 bits = 64
+        (1ULL << (64 - (size_exponent +1))) | ((uint64_t) a_mantissa << 32);
+
+    uint64_t bc_mantissa_explicit =	//TODO check this part
+        (1ULL << (64 - (size_exponent +1))) | (bc_mantissa_normalized << (size_exponent +1)); // hier gehen keine bits verloren: max 63 + 1 bits = 64
 
     printf("Reading The Input a\n");
     printf("a:\n");
@@ -341,7 +339,7 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     // THIS IS JUST FOR TESTING
     uint32_t a_read = (a_sign << 31) |
                       ((a_exponent & exponent_mask) << size_mantissa) |
-                      ((a_mantissa_explicit >> size_mantissa) & mantissa_mask);
+                      (a_mantissa);
     float a_read_float;
     std::memcpy(&a_read_float, &a_read, sizeof(float));
     //________________________
