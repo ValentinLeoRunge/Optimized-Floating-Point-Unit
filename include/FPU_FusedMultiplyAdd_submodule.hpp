@@ -3,6 +3,7 @@
 
 #include "FPU_Utils.hpp"
 #include <cstdint>
+#include <cstring>
 #include <stdint.h>
 #include <systemc>
 
@@ -226,10 +227,11 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
       uint8_t bc_sign = c_sign ^ b_sign;
 
       // calculate exponent
-	if ((c_exponent + b_exponent - bias) > bias){
-		overflow.write(true);
-	}
-      bc_exponent = c_exponent + b_exponent - bias; // TODO: Hier kann Overflow/ Underflow entstehen
+      if ((c_exponent + b_exponent - bias) > bias) {
+        overflow.write(true);
+      }
+      bc_exponent = c_exponent + b_exponent -
+                    bias; // TODO: Hier kann Overflow/ Underflow entstehen
 
       // calculate mantissa
       bc_mantissa =
@@ -409,7 +411,8 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
     // TODO 2.1 make Exponents equal
     uint32_t ro_exponent;
 
-    if (a_exponent < bc_exponent) { // HIER KÖNNEN DIE ERSTEN RUNDUNGSFEHLER AUFTRETEN!!!
+    if (a_exponent <
+        bc_exponent) { // HIER KÖNNEN DIE ERSTEN RUNDUNGSFEHLER AUFTRETEN!!!
       if (a_mantissa_explicit << (64 - (bc_exponent - a_exponent)) !=
           0) { // INEXACT??
         inexact.write(true);
@@ -583,13 +586,13 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
       sign.write(true);
     }
 
-	if (ro_exponent == 0 && ro_mantissa != 0){
-		underflow.write(true);
-	}
+    if (ro_exponent == 0 && ro_mantissa != 0) {
+      underflow.write(true);
+    }
 
-	if (isInf(ro_result, size_exponent, size_mantissa)){
-		overflow.write(true);
-	}
+    if (isInf(ro_result, size_exponent, size_mantissa)) {
+      overflow.write(true);
+    }
 
     // TODO overflow
     // TODO underlow
