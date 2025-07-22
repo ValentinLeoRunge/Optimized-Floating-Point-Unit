@@ -1,2 +1,6 @@
 op, r1, r2, r3
-10, inf, nan
+10, inf, 0
+10, -inf, 0.0
+10, 0x000001, 0x0
+10, nan, 0xFeB
+10, -nan, 10

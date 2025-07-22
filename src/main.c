@@ -136,59 +136,6 @@ bool equals_ignore_case(const char *str1, const char *str2) {
   return *str1 == '\0' && *str2 == '\0';
 }
 
-// Helper function to convert integers to 32 bit numbers in IEEE 754 standard.
-uint32_t integer_to_32_bit_register(uint8_t size_exponent,
-                                    uint8_t size_mantissa, int32_t value) {
-
-  // Validate total bit count
-  if (size_exponent + size_mantissa + 1 != 32) {
-    fprintf(stderr,
-            "Error: Sign Bit 1 + Exponent Bits (%d) + Mantissa Bits (%d) is "
-            "not equal to 32Bits.\n",
-            size_exponent, size_mantissa);
-    exit(EXIT_FAILURE);
-  }
-
-  // zero check
-  if (value == 0) {
-    return 0;
-  }
-
-  uint32_t sign = 0;
-  uint32_t abs_value = value;
-
-  if (value < 0) {
-    sign = 1;
-    abs_value = -value;
-  }
-
-  // Find position of leading 1
-  int msb_index = 31;
-  while ((abs_value & (1U << msb_index)) == 0 && msb_index > 0) {
-    msb_index--;
-  }
-
-  int bias = (1 << (size_exponent - 1)) - 1;
-  int exponent = bias + msb_index;
-
-  // Bound check exponent
-  if (exponent >= (1 << size_exponent)) {
-    fprintf(stderr, "\nExponent overflow: cannot encode %d in %d bits.\n",
-            exponent, size_exponent);
-    exit(EXIT_FAILURE);
-  }
-
-  // remove leading 1, shift remainin bits to mantissa
-  uint32_t shifted_value = abs_value << (31 - msb_index);
-  uint32_t mantissa = (shifted_value << 1) >> (32 - size_mantissa);
-
-  uint32_t result = (sign << 31) | (exponent << size_mantissa) |
-                    (mantissa & ((1U << size_mantissa) - 1));
-
-  printf("Integer %d encoded to 0x%08X\n", value, result);
-  return result;
-}
-
 // Helper function to adjust floats to correct exponent and mantissa sizes
 uint32_t float_to_32_bit_register(uint8_t size_exponent, uint8_t size_mantissa,
                                   float value) {
@@ -294,31 +241,20 @@ bool read_operand(const char *str, uint32_t *reg, int line_counter,
   }
 
   // might be hex
-  // skip leading sign if its '+' or '-'
-  const char *s = str;
-  if (*s == '+' || *s == '-') {
-    s++;
-  }
-
-  if (strncmp(s, "0x", 2) == 0 || strncmp(s, "0X", 2) == 0) {
-    long val = strtol(str, &next, 0);
+  if (strncmp(str, "0x", 2) == 0 || strncmp(str, "0X", 2) == 0) {
+    unsigned long val = strtoul(str, &next, 0);
 
     if (next == str || *next != '\0') {
       fprintf(stderr, "Invalid hexadecimal value in %s, line %d\n", file_path,
               line_counter);
       return false;
-    } else if (val > INT32_MAX) {
+    } else if (val > UINT32_MAX) {
       fprintf(stderr, "Hexadecimal value in %s, line %d, is too big\n",
-              file_path, line_counter);
-      return false;
-    } else if (val < INT32_MIN) {
-      fprintf(stderr, "Hexadecimal value in %s, line %d, is too small\n",
               file_path, line_counter);
       return false;
     }
 
-    // convert into IEEE 754 standard and return
-    *reg = integer_to_32_bit_register(size_exponent, size_mantissa, val);
+    *reg = (uint32_t)val;
     return true;
   } else if (strstr(str, "0x") || strstr(str, "0X")) {
     fprintf(stderr, "Invalid hexadecimal value in %s, line %d\n", file_path,
@@ -327,23 +263,18 @@ bool read_operand(const char *str, uint32_t *reg, int line_counter,
   }
 
   // might be decimal
-  long val = strtol(str, &next, 10);
+  unsigned long val = strtoul(str, &next, 10);
   if (next == str || *next != '\0') {
     fprintf(stderr, "Invalid decimal value in %s, line %d\n", file_path,
             line_counter);
     return false;
-  } else if (val > INT32_MAX) {
+  } else if (val > UINT32_MAX) {
     fprintf(stderr, "Decimal value in %s, line %d, is too big\n", file_path,
-            line_counter);
-    return false;
-  } else if (val < INT32_MIN) {
-    fprintf(stderr, "Decimal value in %s, line %d, is too small\n", file_path,
             line_counter);
     return false;
   }
 
-  // convert into IEEE 754 standard and return
-  *reg = integer_to_32_bit_register(size_exponent, size_mantissa, val);
+  *reg = (uint32_t)val;
   return true;
 }
 

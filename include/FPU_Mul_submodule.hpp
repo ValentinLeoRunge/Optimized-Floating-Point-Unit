@@ -235,8 +235,7 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
     // check for underflow, subnormals to zero
     if (ro_exponent <= 0) {
       underflow.write(true);
-      // return zero with correct sign
-      ro.write(ro_sign << 31);
+      ro.write(0);
       done_event.notify();
       return;
     }
