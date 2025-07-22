@@ -180,6 +180,7 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
 
     // set inexact flag if anything was truncated during normalization
     if (round_bit || sticky_bit) {
+      printf("Normalization of result mantissa discarded bits.\n");
       inexact.write(true);
     }
 
@@ -238,87 +239,11 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
       return;
     }
 
-    // check for subnormals
+    // check for underflows/subnormals
     if (ro_exponent <= 0) {
-      int64_t shift = 1 - ro_exponent;
-      bool is_subnormal = ((uint64_t)ro_mantissa_normalized >> shift) != 0;
-
-      bool sub_round_bit = (ro_mantissa_normalized >> (shift - 1) & 1);
-      bool sub_sticky_bit =
-          (ro_mantissa_normalized & ((1ULL << (shift - 1)) - 1)) != 0;
-
-      if (!is_subnormal || sub_round_bit || sub_sticky_bit) {
-        // rounded subnormals also underflow
-        underflow.write(true);
-      }
-
-      if (shift >= 64) {
-        // number too small to be a subnormal
-        printf("Complete underflow to zero.\n");
-        ro.write(0);
-        zero.write(true);
-        done_event.notify();
-        return;
-      }
-
-      uint64_t subnormal_mantissa = ((uint64_t)ro_mantissa_normalized) >> shift;
-
-      // set inexact flag if anything was truncated during shift
-      if (sub_round_bit || sub_sticky_bit) {
-        inexact.write(true);
-      }
-
-      // round subnormals
-      bool sub_increment = false;
-      switch (round_mode) {
-      case 0:
-        // round to nearest, ties to even
-        if (sub_round_bit && (sub_sticky_bit || (subnormal_mantissa & 1))) {
-          sub_increment = true;
-        }
-        break;
-      case 1:
-        // round to nearest, ties away from zero
-        if (sub_round_bit) {
-          sub_increment = true;
-        }
-        break;
-      case 2:
-        // round toward zero
-        // truncate -> do nothing
-        break;
-      case 3:
-        // round toward +INF
-        if (!ro_sign && (sub_round_bit || sub_sticky_bit)) {
-          sub_increment = true;
-        }
-        break;
-      case 4:
-        // round toward -INF
-        if (ro_sign && (sub_round_bit || sub_sticky_bit)) {
-          sub_increment = true;
-        }
-        break;
-      default:
-        break;
-      }
-
-      if (sub_increment) {
-        subnormal_mantissa++;
-        if (subnormal_mantissa > mantissa_mask) {
-          // subnormal round up beyond subnormal range
-          ro.write(0);
-          zero.write(true);
-          done_event.notify();
-          return;
-        }
-      }
-
-      // compose subnormal result
-      uint32_t ro_result = (ro_sign << 31) | (0 << size_mantissa) |
-                           (subnormal_mantissa & mantissa_mask);
-      ro.write(ro_result);
-      sign.write(ro_sign);
+      printf("Exponent not within normalized range.\n");
+      underflow.write(true);
+      ro.write(0);
       done_event.notify();
       return;
     }
