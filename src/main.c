@@ -76,7 +76,6 @@ int convert_uint32_t(char *c, uint32_t *i) {
   char *endptr;
 
   *i = strtoul(c, &endptr, 10);
-
   if (endptr == c || *endptr != '\0') {
     fprintf(stderr, "Invalid number: %s could not be converted to uint32_t\n",
             c);
@@ -483,6 +482,16 @@ int sc_main(int argc, char *argv[]) {
       exit(EXIT_FAILURE);
     }
   }
+
+	if((int8_t)round_mode < 0 || (int8_t)round_mode > 4){
+    	fprintf(stderr, "\nRound mode is not a valid Number (0-4)\n");
+		exit(EXIT_FAILURE);
+	}
+
+	if((int32_t) cycles < 0){
+    	fprintf(stderr, "\nCycles is not a valid Number (smaller than 0)\n");
+		exit(EXIT_FAILURE);
+	}
 
   // check for input csv file
   if (optind == argc) {

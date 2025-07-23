@@ -6,7 +6,6 @@ test cases:
         //case 10/11
         //case 00
    //special cases
-		//
    //flags
 
 //testing add
@@ -175,8 +174,8 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     }
 
     // x*nan = nan
-    if (isNan(c_bits, size_exponent, size_mantissa) ||
-        isNan(b_bits, size_exponent, size_mantissa)) {
+    if (isNan(c_bits, size_exponent, size_mantissa) && !isZero(b_bits) ||
+        isNan(b_bits, size_exponent, size_mantissa) && !isZero(c_bits)) {
       printf(">>>SPECIAL CASE: x * nan = nan<<<");
       nan.write(true);
 		ro.write(getNan(size_exponent, size_mantissa));
@@ -276,7 +275,7 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
       printf("\n");
 
       // determine sign
-    uint8_t bc_sign = c_sign ^ b_sign;
+    bc_sign = c_sign ^ b_sign;
 
     bc_exponent = c_exponent + b_exponent - bias; // TODO: Hier kann Overflow/ Underflow entstehen
 	int64_t bc_exponent_checker = (uint64_t) c_exponent + (uint64_t) b_exponent - bias;
@@ -350,7 +349,6 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
           bc_exponent--;
         }
       }
-
       printf("\n");
 
       bc_mantissa_normalized =
@@ -577,6 +575,7 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
 
     printf("We are normalizing the Mantissa\n");
 
+	if (ro_mantissa != 0){
     printf("Looking at the Leading bits\n");
     if ((ro_mantissa >> (64 - (size_exponent + 1))) == 1) {
       printf("->case 01\n");
@@ -601,6 +600,11 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
         ro_exponent--;
       }
     }
+	} else {
+		ro_mantissa = 0;
+		ro_exponent = 0;
+		zero.write(true);
+	}
 
     printf("Normalized Mantissa %lu\n", ro_mantissa);
     printf("\n");
