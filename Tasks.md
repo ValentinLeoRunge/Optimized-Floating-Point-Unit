@@ -1,7 +1,6 @@
 Todo:
 *) Diff Bit sizes for exponent and mantissa
 *) Tracefile
-*) empty lines with opcode 15
 
 9) Rework FPU Untermodul MinMax
 15) Slides erstellen
