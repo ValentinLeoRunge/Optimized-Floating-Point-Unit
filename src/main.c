@@ -513,7 +513,6 @@ int sc_main(int argc, char *argv[]) {
   // count number of requests and check if they're valid
   // operands themselves aren't checked here
   // incorrect opcodes however will stop code in this loop
-  printf("Round mode: %u\n", round_mode);
   printf("\nCalculating request count, validating opcodes and operand "
          "counts:\n");
   while (fgets(buffer, sizeof(buffer), input_file)) {

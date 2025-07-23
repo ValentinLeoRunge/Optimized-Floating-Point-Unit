@@ -74,8 +74,8 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     // extract components
     bool a_sign = (a >> 31) & 1;
     bool b_sign = (b >> 31) & 1;
-    uint32_t a_exponent = (a >> size_mantissa) & exponent_mask;
-    uint32_t b_exponent = (b >> size_mantissa) & exponent_mask;
+    uint32_t a_exponent = (a >> (31 - size_exponent)) & exponent_mask;
+    uint32_t b_exponent = (b >> (31 - size_exponent)) & exponent_mask;
     uint32_t a_mantissa = a & mantissa_mask;
     uint32_t b_mantissa = b & mantissa_mask;
 
@@ -129,14 +129,12 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     uint32_t b_mantissa_explicit =
         (b_exponent == 0) ? b_mantissa : ((1ULL << size_mantissa) | b_mantissa);
 
-    // determine sign
-    uint8_t ro_sign = a_sign ^ b_sign;
-
     // equalize exponents and adjust mantissas
     uint32_t ro_exponent = a_exponent;
     if (a_exponent < b_exponent) {
       uint32_t shift = b_exponent - a_exponent;
       if ((a_mantissa_explicit & ((1U << shift) - 1)) != 0) {
+        printf("Uneqal exponents lead to loss in precision through shift.\n");
         inexact.write(true);
       }
       a_mantissa_explicit >>= shift;
@@ -144,6 +142,7 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     } else if (b_exponent < a_exponent) {
       uint32_t shift = a_exponent - b_exponent;
       if ((b_mantissa_explicit & ((1U << shift) - 1)) != 0) {
+        printf("Uneqal exponents lead to loss in precision through shift.\n");
         inexact.write(true);
       }
       b_mantissa_explicit >>= shift;
@@ -152,6 +151,7 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
 
     // calculate raw mantissa
     uint32_t ro_mantissa;
+    uint32_t ro_sign;
     if (a_sign == b_sign) {
       ro_mantissa = a_mantissa_explicit + b_mantissa_explicit;
       ro_sign = a_sign;
@@ -165,12 +165,21 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
       }
     }
 
+    // extract rounding bits
+    bool round_bit = (ro_mantissa >> (size_mantissa - 1)) & 1;
+    bool sticky_bit = (ro_mantissa & ((1ULL << (size_mantissa - 1)) - 1)) != 0;
+
     // normalize mantissa and adjust exponent
     int leading_bit_pos = size_mantissa + 1;
     if (ro_mantissa & (1ULL << leading_bit_pos)) {
-      // leading 1 one before '.' -> nothing to be done
+      // leading 1 two before '.'
+      if (ro_mantissa & 1) {
+        inexact.write(true);
+        round_bit = 1;
+      }
+      ro_mantissa >>= 1;
+      ro_exponent++;
     } else {
-      // leading 1 after '.'
       while (((ro_mantissa & (1ULL << (leading_bit_pos - 1))) == 0) &&
              ro_exponent > 0) {
         ro_mantissa <<= 1;
@@ -178,13 +187,8 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
       }
     }
 
-    // extract normalized mantissa
-    uint32_t ro_mantissa_normalized =
-        (ro_mantissa >> (size_mantissa)) & mantissa_mask;
-
-    // extract rounding bits
-    bool round_bit = (ro_mantissa >> (size_mantissa - 1)) & 1;
-    bool sticky_bit = (ro_mantissa & ((1ULL << (size_mantissa - 1)) - 1)) != 0;
+    // extract normalized mantissa (without leading 1)
+    uint32_t ro_mantissa_normalized = ro_mantissa & mantissa_mask;
 
     // round
     bool increment = false;
@@ -230,7 +234,7 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     }
 
     // check for overflow
-    if (ro_exponent >= (int64_t)exponent_mask) {
+    if (ro_exponent >= (int32_t)exponent_mask) {
       overflow.write(true);
       if (ro_sign) {
         ro.write(getNegInf(size_exponent, size_mantissa));
