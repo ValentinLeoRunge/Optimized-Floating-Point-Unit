@@ -596,7 +596,12 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
           printf("->case 00\n");
           while ((ro_mantissa >> (64 - (size_exponent + 1))) == 0) {
             ro_mantissa <<= 1;
-            ro_exponent--;
+			if(ro_exponent == 0){
+				underflow.write(true);
+				inexact.write(true);
+			} else {
+            	ro_exponent--;
+			}
           }
         }
       } else {
