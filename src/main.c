@@ -88,19 +88,11 @@ int convert_uint32_t(char *c, uint32_t *i) {
   return 0;
 }
 
-// get +NAN
-uint32_t getPosNan(uint8_t size_exponent, uint8_t size_mantissa) {
+// get NAN
+uint32_t getNan(uint8_t size_exponent, uint8_t size_mantissa) {
   uint32_t exponent = ((1U << size_exponent) - 1) << size_mantissa;
   uint32_t mantissa = 1U << (size_mantissa - 1);
   uint32_t sign = 0;
-  return sign | exponent | mantissa;
-}
-
-// get -NAN
-uint32_t getNegNan(uint8_t size_exponent, uint8_t size_mantissa) {
-  uint32_t exponent = ((1U << size_exponent) - 1) << size_mantissa;
-  uint32_t mantissa = 1U << (size_mantissa - 1);
-  uint32_t sign = 1;
   return sign | exponent | mantissa;
 }
 
@@ -149,10 +141,11 @@ uint32_t float_to_32_bit_register(uint8_t size_exponent, uint8_t size_mantissa,
     exit(1);
   }
 
-	if (size_exponent <= 0 || size_mantissa <= 0){
-		fprintf(stderr, "Invalid Mantissa or Exponent length (has to be greater than 0)\n");
-	exit(1);
-	}
+  if (size_exponent <= 0 || size_mantissa <= 0) {
+    fprintf(stderr,
+            "Invalid Mantissa or Exponent length (has to be greater than 0)\n");
+    exit(1);
+  }
 
   uint32_t result = 0;
 
@@ -216,12 +209,8 @@ bool read_operand(const char *str, uint32_t *reg, int line_counter,
              equals_ignore_case(str, "-infinity")) {
     *reg = getNegInf(size_exponent, size_mantissa);
     return true;
-  } else if (equals_ignore_case(str, "nan") ||
-             equals_ignore_case(str, "+nan")) {
-    *reg = getPosNan(size_exponent, size_mantissa);
-    return true;
-  } else if (equals_ignore_case(str, "-nan")) {
-    *reg = getNegNan(size_exponent, size_mantissa);
+  } else if (equals_ignore_case(str, "nan")) {
+    *reg = getNan(size_exponent, size_mantissa);
     return true;
   }
 
