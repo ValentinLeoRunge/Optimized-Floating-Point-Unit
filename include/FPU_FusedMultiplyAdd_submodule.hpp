@@ -233,8 +233,8 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
       printf("input float: %f\n", b_initial);
       printf("sign as dec: %u\n", b_sign);
       printf("expo as dec: %u\n", b_exponent);
-      printf("mant as dec: %u\n", b_mantissa);
-      printf("mant with leading 1 as dec: %u\n", b_mantissa_explicit);
+      printf("mant as dec: %lu\n", b_mantissa);
+      printf("mant with leading 1 as dec: %lu\n", b_mantissa_explicit);
       // THIS IS JUST FOR TESTING
       uint32_t b_read = (b_sign << 31) |
                         ((b_exponent & exponent_mask) << size_mantissa) |
@@ -254,8 +254,8 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
       printf("input float: %f\n", c_initial);
       printf("sign as dec: %u\n", c_sign);
       printf("expo as dec: %u\n", c_exponent);
-      printf("mant as dec: %u\n", c_mantissa);
-      printf("mant with leading 1 as dec: %u\n", c_mantissa_explicit);
+      printf("mant as dec: %lu\n", c_mantissa);
+      printf("mant with leading 1 as dec: %lu\n", c_mantissa_explicit);
       // THIS IS JUST FOR TESTING
       uint32_t c_read = (c_sign << 31) |
                         ((c_exponent & exponent_mask) << size_mantissa) |
@@ -278,7 +278,7 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
                     bias; // TODO: Hier kann Overflow/ Underflow entstehen
       int64_t bc_exponent_checker =
           (uint64_t)c_exponent + (uint64_t)b_exponent - bias;
-      printf("%llu", bc_exponent_checker);
+      printf("%ld", bc_exponent_checker);
 
       // check for overflow
       if (bc_exponent_checker >= (int64_t)exponent_mask) {
@@ -362,8 +362,8 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     printf("b*c:\n");
     printf("sign as dec: %u\n", bc_sign);
     printf("expo as dec: %u\n", bc_exponent);
-    printf("mant as dec: %llu\n", bc_mantissa);
-    printf("mant normalized as dec: %llu\n", bc_mantissa_normalized);
+    printf("mant as dec: %lu\n", bc_mantissa);
+    printf("mant normalized as dec: %lu\n", bc_mantissa_normalized);
 
     uint32_t bc_result =
         (bc_sign << 31) | ((bc_exponent & exponent_mask) << size_mantissa) |
@@ -417,8 +417,8 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     printf("input float: %f\n", a_initial);
     printf("sign as dec: %u\n", a_sign);
     printf("expo as dec: %u\n", a_exponent);
-    printf("mant as dec: %llu\n", a_mantissa);
-    printf("mant with leading 1 as dec: %llu\n", a_mantissa_explicit);
+    printf("mant as dec: %u\n", a_mantissa);
+    printf("mant with leading 1 as dec: %lu\n", a_mantissa_explicit);
     // THIS IS JUST FOR TESTING
     uint32_t a_read = (a_sign << 31) |
                       ((a_exponent & exponent_mask) << size_mantissa) |
@@ -495,8 +495,8 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
     } else {
 
       printf("\nAlso we have to add the leading 1 to the mantissa from bc\n");
-      printf("mantissa bc part time: %llu\n", bc_mantissa_normalized);
-      printf("mantissa bc with leading 1: %llu\n", bc_mantissa_explicit);
+      printf("mantissa bc part time: %lu\n", bc_mantissa_normalized);
+      printf("mantissa bc with leading 1: %lu\n", bc_mantissa_explicit);
 
       printf("\n");
       printf("Calculating the Result:\n");
@@ -541,7 +541,7 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
       printf("Unnormalized res:\n");
       printf("sign as dec: %u\n", ro_sign);
       printf("expo as dec: %u\n", ro_exponent);
-      printf("mant as dec: %llu\n", ro_mantissa);
+      printf("mant as dec: %lu\n", ro_mantissa);
 
       printf("\n");
 
@@ -596,12 +596,12 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
           printf("->case 00\n");
           while ((ro_mantissa >> (64 - (size_exponent + 1))) == 0) {
             ro_mantissa <<= 1;
-			if(ro_exponent == 0){
-				underflow.write(true);
-				inexact.write(true);
-			} else {
-            	ro_exponent--;
-			}
+            if (ro_exponent == 0) {
+              underflow.write(true);
+              inexact.write(true);
+            } else {
+              ro_exponent--;
+            }
           }
         }
       } else {
@@ -632,7 +632,7 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
     printf("Result:\n");
     printf("sign as dec: %u\n", ro_sign);
     printf("expo as dec: %u\n", ro_exponent);
-    printf("mant as dec: %llu\n", ro_mantissa_final);
+    printf("mant as dec: %u\n", ro_mantissa_final);
 
     uint32_t ro_result =
         (ro_sign << 31) | (ro_exponent << size_mantissa) | (ro_mantissa_final);
@@ -672,7 +672,7 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
     printf("Rounded Result:\n");
     printf("sign as dec: %u\n", ro_sign);
     printf("expo as dec: %u\n", ro_exponent);
-    printf("mant as dec: %llu\n", ro_mantissa_final);
+    printf("mant as dec: %u\n", ro_mantissa_final);
 
     uint32_t rounded_ro_result =
         (ro_sign << 31) | (ro_exponent << size_mantissa) | (ro_mantissa_final);

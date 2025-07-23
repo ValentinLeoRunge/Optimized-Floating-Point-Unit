@@ -150,6 +150,7 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
         printf("Uneqal exponents lead to loss in precision through shift.\n");
         inexact.write(true);
       }
+      // TODO: What if all relevant bits are shifted out?
       a_mantissa_explicit >>= shift;
       ro_exponent = b_exponent;
     } else if (b_exponent < a_exponent) {

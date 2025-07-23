@@ -472,15 +472,15 @@ int sc_main(int argc, char *argv[]) {
     }
   }
 
-	if((int8_t)round_mode < 0 || (int8_t)round_mode > 4){
-    	fprintf(stderr, "\nRound mode is not a valid Number (0-4)\n");
-		exit(EXIT_FAILURE);
-	}
+  if ((int8_t)round_mode < 0 || (int8_t)round_mode > 4) {
+    fprintf(stderr, "\nRound mode is not a valid Number (0-4)\n");
+    exit(EXIT_FAILURE);
+  }
 
-	if((int32_t) cycles < 0){
-    	fprintf(stderr, "\nCycles is not a valid Number (smaller than 0)\n");
-		exit(EXIT_FAILURE);
-	}
+  if ((int32_t)cycles < 0) {
+    fprintf(stderr, "\nCycles is not a valid Number (smaller than 0)\n");
+    exit(EXIT_FAILURE);
+  }
 
   // check for input csv file
   if (optind == argc) {
