@@ -43,7 +43,7 @@ IEEE 754 ist der etablierte Standard zur Darstellung von Fließkommazahlen in Co
 
 (-1)^sign * 2^(Exponent - Bias) * (1.Mantissenbits)
 
-Im Vergleich zu Festkommazahlen lassen sich damit sehr große und sehr kleine Werte platzsparend abbilden, allerdings nur näherungsweise, was zu Rundungsfehlern führen kann. Die Anzahl der Exponentenbits bestimmt den darstellbaren Wertebereich, die Anzahl der Mantissenbits die Genauigkeit in Bezug auf Stellen. 
+Im Vergleich zu Festkommazahlen lassen sich damit sehr große und sehr kleine Werte platzsparend abbilden, allerdings nur näherungsweise, was zu Rundungsfehlern führen kann. Die Anzahl der Exponentenbits bestimmt den darstellbaren Wertebereich, die Anzahl der Mantissenbits die Genauigkeit in Bezug auf Stellen. Standardmäßig sind für das Vorzeichen 1 bit, den Exponenten 8 bit und für die Mantisse 23 bits vorgeschrieben, allerdings ist die Anzahl der Exponenten- und Mantissenbits in unserer FPU gemäß der Aufgabenstellung variabel.
 
 Der Standard definiert außerdem die Handhabung von Sonderfällen wie NaN, +-Unendlich und 0 sowie zulässige Operationen, Rundungsmodi und Status-Flags. 
 
@@ -70,7 +70,7 @@ Zu jeder Operation werden Status-Flags gesetzt:
 
 Underflow signalisiert, dass das Ergebnis näher an 0 liegt, als darstellbar ist. Inexact weist auf Rundungsfehler hin, beispielsweise bei der Darstellung von Brüchen wie 1/3.
 
-Die FPU wird über ein Rahmenprogramm gesteuert. Nutzer definieren Operationen in einer .csv Datei und übergeben sie per Kommandozeilenargument. Optional können auch Mantissen- und Exponentengröße (sofern Summe = 31) sowie der Rundungsmodus angegeben werden (Valentin).
+Die FPU wird über ein Rahmenprogramm gesteuert. Nutzer definieren Operationen in einer .csv-Datei und übergeben sie per Kommandozeilenargument. Optional können auch Mantissen- und Exponentengröße (sofern Summe = 31) sowie der Rundungsmodus angegeben werden (Valentin).
 
 Nach dem Einlesen wird jede Zeile in ein Request-Struct übersetzt (Takeru) und die Simulation wird gestartet (Kai). Die Requests werden sequenziell abgearbeitet: Die FPU agiert als Router und aktiviert per Enable-Signal nur das jeweils benötigte Untermodul (Kai). 
 
@@ -85,10 +85,36 @@ Die Ergebnisse werden ausgegeben, Status-Flags im Result-Struct gespeichert.
 
 Zusätzlich stellt die FPU Hilfsmethoden bereit, um +-INF, sowie die unter den gegebenen Größenparametern minimalen und maximalen darstellbaren Werte zurückzugeben (Takeru, FPU_Utils.hpp).
 
+**Vorteile und Einsatz von FMA - Literaturrecherche**
 
+Die Fused Multiply-Add (FMA) Operation kombiniert Multipliktion und Addition zu einem einzigen Rechenschritt, ohne Zwischenrundung. Das verbessert sowohl die numerische Genauigkeit als auch die Rechenleistung, da Speicherzugriffe und Rundungsfehler minimiert werden.
 
+Ein zentrales Einsatzgebiet ist die Verarbeitung neuronaler Netze. Dort folgt nahezu jede Neuron-Berechnung dem Schema:
 
+ouput = bias + (weight x input)
 
+Dies entspricht exakt einer FMA. In tiefen Netzwerken kann FMA die Genauigkeit deutlich verbessern, da Rundungsfehler nicht kumulativ auftreten. 
+
+Auch in anderen Bereichen ist FMA essenziell, insbesondere dort, wo große Datenmengen in paralleler SIMD-Struktur (Single Instruction, Multiple Data) auftreten. Typische Beispiele sind:
+
+- Grafikprozessoren (GPUs): Bei Bildverarbeitung, Computervision, 3D-Rendering
+- Wissenschaftliche Simulationen: Wettermodelle, Strömungssimulationen
+- Signalverarbeitung: z.B. in Audio-, Radar- oder Videotechnik
+
+Allen Anwendungen gemeinsam ist: Daten lassen sich als Matrix- odr Vektoroperationen darstellen, Rechenmuster, die stark von FMA profitieren. 
+
+Moderne GPU-Instruktionssätze optimieren FMA zusätzlich: Selbst einfache Operationen wie FADD oder FMUL werden intern als FMA umgesetzt, wobei unbenötigte Operanden durch Identitätselemente ersetzt werden (beispielsweise a + (b x 1) oder 0 + (a x b)). Dadurch kann hardware gezielter optimiert und parallele Ausführung effizienter gestaltet werden. 
+
+FMA ist somit nicht nur schneller, sondern bildet die rechnerische Grundlage für viele Hochleistungsanwendungen. 
+
+**Evaluation anhand einer Metrik**
+Um den Vorteil der FMA gegenüber einer sequenziellen Ausführung von FMUL und FADD zu zeigen, haben wir uns entschieden, den Rundungsfehler in Matlab zu plotten. 
+
+**Fazit**
+Die Implementierung einer modularen Floating-Point-Unit mit FMA-Funktionalität ermöglichte uns nicht nur ein tieferes Verständnis der IEEE 754 Arithmetik, sondern auch der Herausforderungen bei präziser Gleitkomma-Berechnung. Durch den Fokus auf Korrektheit, Modularität und Erweiterbarkeit konnten wir ein System entwickeln, das flexibel, konfigurierbar, benutzerfreundlich und leicht integrierbar ist.
+
+Spannende nächste Schritte wären die Erweiterung auf Double Precision oder die vollständige Integration in den TinyRISC-Prozessor mit Steuerlogik auf Befehlsebene.
+ 
 **Arbeitsteilung** habe ich bewusst noch nicht geschrieben
 
 ## Ich präsentiere euch morgen nochmal die ergebnisse der literaturrecherche und wie die struktur des berichts aussehen sollte. nachdem ich die teile geschrieben habe, ist mir aufgefallen, dass die aktuelle reihenfolge der teile nicht so viel sinn ergibt. darum kümmere ich mich aber, keine sorge.
