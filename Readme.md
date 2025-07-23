@@ -38,6 +38,46 @@ FMA eignet sich also hervorragend für die Verarbeitung großer Datenströme, wi
 **Einleitung**
 Fließkommazahlen und ihre Verarbeitung sind essenziell für viele rechenintensive Anwendungen, die sich heute kaum noch aus unserem Leben herausdenken lassen. Im Rahmen dieses Projekts wurde daher eine modulare Floating-Point Unit (FPU) mit intergrierter FMA-Funktionalität entwickelt. Der Aufbau der FPU und des begleitenden Rahmenprogramms wird im Folgenden erläutert. Anschließend folgt eine Einordnung der FMA-Operation, ihrer Bedeutung in aktuellen Rechnerarchitekturen und ihrer Rolle in praxisrelevanten Anwendungen. Abschließend wird unsere FPU anhand geeigneter Metriken evaluiert und mit realen Floating-Point Units verglichen, um ihre Leistungsfähigkeit realistisch einzuordnen.
 
+**Erklärung von IEEE 754**
+IEEE 754 ist der etablierte Standard zur Darstellung von Fließkommazahlen in Computern. Er basiert auf dem Prinzip der wissenschaftlichen Notation, überträgt dieses jedoch auf das Binärsystem: Eine Zahl wird dargestellt durch ein Vorzeichen (Sign), einen Exponenten und eine Mantisse in der Form:
+
+(-1)^sign * 2^(Exponent - Bias) * (1.Mantissenbits)
+
+Im Vergleich zu Festkommazahlen lassen sich damit sehr große und sehr kleine Werte platzsparend abbilden, allerdings nur näherungsweise, was zu Rundungsfehlern führen kann. Die Anzahl der Exponentenbits bestimmt den darstellbaren Wertebereich, die Anzahl der Mantissenbits die Genauigkeit in Bezug auf Stellen. 
+
+Der Standard definiert außerdem die Handhabung von Sonderfällen wie NaN, +-Unendlich und 0 sowie zulässige Operationen, Rundungsmodi und Status-Flags. 
+
+Auf dieser Grundlage basiert auch die technische Umsetzung unserer Module:
+
+**Überblick über die Floating-Point-Unit (FPU) und das zugehörige Rahmenprogramm**
+Gemäß IEEE 754 und der Aufgabenstellung unterstützt das Modul folgende Operationen mit Opcodes:
+8. FADD: Addition zweier Fließkommazahlen (f1 + f2)
+9. FSUB: Subtraktion (f1 - f2)
+10. FMUL: Multiplikation (f1 * f2)
+13. FMIN: Minimum von f1 und f2
+14. FMAX: Maximum von f1 und f2
+15. FMA: Fused Multiply-Add (f3 + (f1 * f2)) in einem Schritt
+
+Zusätzlich werden bei jeder Berechnung die folgenden Status-Flags gesetzt:
+- Sign: Ergebnis ist negativ oder -0
+- Zero: Ergebnis ist exakt 0
+- NaN: Ergebnis ist undefiniert (Inf / 0, 0 * NaN, ...)
+- Overflow: Ergebnis übersteigt den darstellbaren Bereich
+- Underflow: Ergebnis liegt betragsmäßig unterhalb der
+darstellbaren Grenze
+- Inexact: Ergebnis musste gerundet werden
+
+Einige dieser Fälle erfordern besondere Aufmerksamkeit:
+Die FMA-Operation ist eine ternäre Berechnung, bei der Multiplikation und Addition in einem einzigen Taktzyklus durchgeführt werden, ohne Zwischenergebnis-Rundung. An späterer Stelle wird die Operation ausführlicher erläutert. 
+Ein Underflow tritt auf, wenn ein Ergebnis näher an 0 liegt, als durch das gewählte Format darstellbar ist. Die Zahl wird dann auf 0 gesetzt, obwohl dies eigentlich nicht der Fall ist. 
+Die Inexact Flag signalisiert einen Rundungsfehler, etwa bei der Darstellung irrationaler Zahlen ins Binärsystem, deren Darstellungen zwangsläufig ungenau ist. 
+
+
+
+
+
+
+
 **Arbeitsteilung** habe ich bewusst noch nicht geschrieben
 
 ## Ich präsentiere euch morgen nochmal die ergebnisse der literaturrecherche und wie die struktur des berichts aussehen sollte. nachdem ich die teile geschrieben habe, ist mir aufgefallen, dass die aktuelle reihenfolge der teile nicht so viel sinn ergibt. darum kümmere ich mich aber, keine sorge.
