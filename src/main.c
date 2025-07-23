@@ -132,10 +132,10 @@ uint32_t float_to_32_bit_register(uint8_t size_exponent, uint8_t size_mantissa,
                                   float value) {
 
   // floats are already in IEEE 754, exponent and mantissa need to be adjusted
-  if (size_exponent + size_mantissa + 1 != 32) {
+  if (size_exponent + size_mantissa > 31) {
     fprintf(stderr,
-            "Error: Sign Bit (1) + Exponent Bits (%d) + Mantissa Bits (%d) is "
-            "not equal to 32Bits.\n",
+            "Error: Sign Bit (1) + Exponent Bits (%d) + Mantissa Bits (%d) must "
+            "not exceed 32 Bits.\n",
             size_exponent, size_mantissa);
     exit(1);
   }
