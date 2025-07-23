@@ -11,14 +11,12 @@ using namespace sc_core;
 using namespace sc_dt;
 
 // helper functions
+using fpu_utils::getNan;
 using fpu_utils::getNegInf;
-using fpu_utils::getNegNan;
 using fpu_utils::getPosInf;
-using fpu_utils::getPosNan;
+using fpu_utils::isNan;
 using fpu_utils::isNegInf;
-using fpu_utils::isNegNan;
 using fpu_utils::isPosInf;
-using fpu_utils::isPosNan;
 using fpu_utils::isZero;
 
 SC_MODULE(FPU_ADDSUB_SUBMODULE) {
@@ -92,6 +90,8 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
 
     // handle special addition cases:
     // INF + (-INF) = NAN
+    // any other operation with INF is INF
+    // any other operation with -INF is -INF
     // NAN + x = NAN
 
     // positive infinity plus negative infinity is NAN
@@ -101,27 +101,37 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
          isNegInf(a, size_exponent, size_mantissa))) {
       printf("Special case INF + -INF in AddSub submodule.\n");
       nan.write(true);
-      ro.write(getPosNan(size_exponent, size_mantissa));
+      ro.write(getNan(size_exponent, size_mantissa));
       done_event.notify();
       return;
     }
 
-    // any calculation with +NAN is +NAN
-    else if (isPosNan(a, size_exponent, size_mantissa) ||
-             isPosNan(b, size_exponent, size_mantissa)) {
-      printf("Special case +NAN + x in AddSub submodule.\n");
-      nan.write(true);
-      ro.write(getPosNan(size_exponent, size_mantissa));
+    // positive infinity plus/minus anything else is positive infinity
+    else if (isPosInf(a, size_exponent, size_mantissa) ||
+             isPosInf(b, size_exponent, size_mantissa)) {
+      printf("Special case INF +/- x = INF, where x != -/+INF, in AddSub "
+             "submodule.\n");
+      ro.write(getPosInf(size_exponent, size_mantissa));
       done_event.notify();
       return;
     }
 
-    // any calculation with -NAN is -NAN
-    else if (isNegNan(a, size_exponent, size_mantissa) ||
-             isNegNan(b, size_exponent, size_mantissa)) {
-      printf("Special case -NAN + x in AddSub submodule.\n");
+    // negative infinity plus/minus anything else is negative infinity
+    else if (isNegInf(a, size_exponent, size_mantissa) ||
+             isNegInf(b, size_exponent, size_mantissa)) {
+      printf("Special case -INF +/- x = -INF, where x != +/-INF, in AddSub "
+             "submodule.\n");
+      ro.write(getNegInf(size_exponent, size_mantissa));
+      done_event.notify();
+      return;
+    }
+
+    // any calculation with NAN is NAN
+    else if (isNan(a, size_exponent, size_mantissa) ||
+             isNan(b, size_exponent, size_mantissa)) {
+      printf("Special case NAN + x = NAN in AddSub submodule.\n");
       nan.write(true);
-      ro.write(getNegNan(size_exponent, size_mantissa));
+      ro.write(getNan(size_exponent, size_mantissa));
       done_event.notify();
       return;
     }
@@ -192,8 +202,8 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     uint32_t ro_mantissa_normalized = ro_mantissa_explicit & mantissa_mask;
 
     // zero check
-    if (ro_mantissa_normalized == 0 && ro_exponent == 0) {
-      zero.write(1);
+    if ((ro_mantissa_normalized == 0) && (ro_exponent == 0)) {
+      zero.write(true);
       ro.write(0);
       done_event.notify();
       return;
@@ -246,6 +256,7 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     // check for overflow
     if (ro_exponent >= (int32_t)exponent_mask) {
       overflow.write(true);
+      inexact.write(true);
       if (ro_sign) {
         ro.write(getNegInf(size_exponent, size_mantissa));
       } else {
@@ -259,6 +270,7 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     if (ro_exponent <= 0) {
       printf("Exponent not within normalized range.\n");
       underflow.write(true);
+      inexact.write(true);
       ro.write(0);
       done_event.notify();
       return;
