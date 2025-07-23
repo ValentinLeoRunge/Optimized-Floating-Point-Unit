@@ -124,9 +124,9 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     }
 
     // add leading 1 to mantissa, except for subnormals
-    uint64_t a_mantissa_explicit =
+    uint32_t a_mantissa_explicit =
         (a_exponent == 0) ? a_mantissa : ((1ULL << size_mantissa) | a_mantissa);
-    uint64_t b_mantissa_explicit =
+    uint32_t b_mantissa_explicit =
         (b_exponent == 0) ? b_mantissa : ((1ULL << size_mantissa) | b_mantissa);
 
     // determine sign
@@ -135,28 +135,32 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     // equalize exponents and adjust mantissas
     uint32_t ro_exponent = a_exponent;
     if (a_exponent < b_exponent) {
-      a_mantissa >>= (b_exponent - a_exponent);
-      a_exponent = b_exponent;
-      ro_exponent = a_exponent;
-      inexact.write(true);
+      uint32_t shift = b_exponent - a_exponent;
+      if ((a_mantissa_explicit & ((1U << shift) - 1)) != 0) {
+        inexact.write(true);
+      }
+      a_mantissa_explicit >>= shift;
+      ro_exponent = b_exponent;
     } else if (b_exponent < a_exponent) {
-      b_mantissa >>= (a_exponent - b_exponent);
-      b_exponent = a_exponent;
+      uint32_t shift = a_exponent - b_exponent;
+      if ((b_mantissa_explicit & ((1U << shift) - 1)) != 0) {
+        inexact.write(true);
+      }
+      b_mantissa_explicit >>= shift;
       ro_exponent = a_exponent;
-      inexact.write(true);
     }
 
     // calculate raw mantissa
-    uint64_t ro_mantissa;
+    uint32_t ro_mantissa;
     if (a_sign == b_sign) {
-      ro_mantissa = a_mantissa + b_mantissa;
+      ro_mantissa = a_mantissa_explicit + b_mantissa_explicit;
       ro_sign = a_sign;
     } else {
-      if (a_mantissa > b_mantissa) {
-        ro_mantissa = a_mantissa - b_mantissa;
+      if (a_mantissa_explicit >= b_mantissa_explicit) {
+        ro_mantissa = a_mantissa_explicit - b_mantissa_explicit;
         ro_sign = a_sign;
       } else {
-        ro_mantissa = b_mantissa - a_mantissa;
+        ro_mantissa = b_mantissa_explicit - a_mantissa_explicit;
         ro_sign = b_sign;
       }
     }
@@ -164,13 +168,6 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     // normalize mantissa and adjust exponent
     int leading_bit_pos = size_mantissa + 1;
     if (ro_mantissa & (1ULL << leading_bit_pos)) {
-      // leading 1 two before '.'
-      if (ro_mantissa & 1) {
-        inexact.write(true);
-      }
-      ro_mantissa >>= 1;
-      ro_exponent++;
-    } else if (ro_mantissa & (1ULL << (leading_bit_pos - 1))) {
       // leading 1 one before '.' -> nothing to be done
     } else {
       // leading 1 after '.'
@@ -182,9 +179,8 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     }
 
     // extract normalized mantissa
-    uint64_t mantissa_mask_64 = ((1ULL << size_mantissa) - 1);
     uint32_t ro_mantissa_normalized =
-        (ro_mantissa >> (size_mantissa)) & mantissa_mask_64;
+        (ro_mantissa >> (size_mantissa)) & mantissa_mask;
 
     // extract rounding bits
     bool round_bit = (ro_mantissa >> (size_mantissa - 1)) & 1;
