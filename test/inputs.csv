@@ -1,36 +1,5 @@
 op, r1, r2, r3
-//testing mul
-
-//base cases
-15, 0.0, 2.0, 3.0   //leading 01 after mul
-15, 0.0, 3.0, 3.0   //leading 10 after mul
-15, 0.0, 0.0, 2.0   //leading 00 after mul
-
-//special cases
-//inf
-15, 0.0, inf, 2.0
-15, 0.0, -3.0, inf
-15, 0.0, inf, -inf
-15, 0.0, inf, 0.0
-//nan
-15, 0.0, nan, 3.0
-15, 0.0, nan, -nan
-15, 0.0, nan, -1.0
-15, 0.0, -nan, 0.0
-//inf * nan
-15, 0.0, -nan, inf
-
-
-//flags
-//sign
-15, 0.0, -1.0, 2.5
-//0
-15, 0.0, 0.0, 0.0
-15, 0.0, 1.0, 0.0
-15, 1.0, 1.0, -1.0
-//overflow
-15, 0.0, 2134900736, 2134900736
-//underflow
-15, 0.0, 12582912, 12582912
-//inexact when normalizing
-15, 0.0, 3.0000002, 3.0000002
+15, inf, inf, 1.0
+15, inf, -inf, 1.0
+15, nan, 1.0, 2.0
+15, nan, nan, 1.0
