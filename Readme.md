@@ -2,39 +2,6 @@ Team T064 final project: Floating Point Unit with FMA.
 
 Hier soll der Bericht rein afaik - Kai
 
-**Beschreibung des FMA moduls (Valentin)**:
-Fused Multiply-Add (FMA) berechnet die beiden Operationen Multiplikation und Addition innerhalb eines einzigen Taktzyklus. Die Implementierung erfolgt mithilfe des Submoduls FPU_FusedMultiplyAdd_submodule.hpp. 
-
-Die letzten beiden übergebenen Operanden werden dabei zunächst multipliziert und, anschließend wird das Ergebnis mit dem ersten Operanden addiert.
-
-Die Multiplikation unterscheidet sich von einer klassischen Gleitkomma-Multiplikation insofern, als das Produkt der übergebenen Mantissen nicht sofort auf die ursprüngliche Mantissenbreite gekürzt wird. Stattdessen wird das Produkt in doppelter Mantissenlänge weiterverwendet.
-
-Erst nach der Addition erfolgt die Normalisierung und Rundung der Ergebnis-Mantisse auf die vorgegebene Breite. Dabei kann es, je nach Bitbesetzung, zu Informationsverlust durch Rundung kommen.
-
-Der zentrale Vorteil von FMA besteht darin, dass nur einmal am Ende gerundet wird. Würde man Multiplikation und Addition getrennt in je einem Taktyklus durchführen, müsste bereits nach der ersten Operation gerundet werden, was insgesamt zu einem größeren Genauigkeitsverlust führen kann.
-
-**Vorteile von FMA und einsatzbereich (Takeru)**:
-
-Das Fused-Multiply-Add (FMA) ist eine ternäre Operation, die drei Operanden verarbeitet: Sie multipliziert zwei Werte b x c und addiert anschließend einen dritten Wert a, alles in einem einzigen Rechenschritt, ohne Zwischenrundung. 
-
-Gerade in der Verarbeitung neuronaler Netze ist diese Operation essenziell. Dort werden Matrix-Vektor-Multiplikationen ausgeführt, z.B. zur Berechnung der Gewichtung jeder Neuron-Verbindung. Diese Rechenmuster entsprechen exakt dem FMA-Schema: 
-
-output = bias + (weight x input)
-
-FMA bringt dabei zwei entscheidende Vorteile: 
-
-1. Performance:
-    Durch eine Aufteilung in zwei Operationen (Multiplikation, dann Addition), werden mehr CPU-Takte benötigt. Da das Zwischenergebnis nach jedem Takt gespeichert werden muss, entstehen zusätzliche Register- und Speicherzugriffe, was die Verarbeitung erheblich verlangsamt. FMA reduziert diesen Aufwand auf einen einzigen Takt. 
-
-2. Numerische Genauigkeit:
-    Im Fall einer getrennten Ausführung der Multiplikation und Addition wird bereits nach der Multiplikation das Ergebnis gerundet. Daraufhin wird das Ergebnis nach der Addition erneut gerundet. Dies führt zu kumulativen Rundungsfehlern, die sich besonders in tiefen neuronalen Nnetzen stark auswirken können. Da FMA die Rundung erst ganz am Ende durchführt, können genauere Ergebnisse erziehlt werden. 
-    
-**Einsatzbereich**
-Aufgrund dieser Vorteile ist FMA überall dort von Nutzen, wo viele Multiplikationen und Additionen eng gekoppelt sind, insbesondere in Matrix-Vektor- oder Matrix-Matrix-Multiplikationen. 
-
-Ein zentrales Einsatzgebiet sind Grafikprozessoren (GPUs). Diese verfügen über hunderte bis tausende SIMD (Single Instruction, Multiple Data) Kerne, die gleichzeitig identische Operationen auf unterschiedlichen Daten ausführen. Gerade für 3d-Modelle in der Computergrafik oder für die Bildverarbeitung lassen sich viele Rechenschritte als Matrixoperationen darstellen, was ideal für FMA ist. 
-FMA eignet sich also hervorragend für die Verarbeitung großer Datenströme, wie in der Signalverarbeitung, in wissenschaftlichen Simulationen, in der Computergrafik oder im Machine Learning Bereich.
-
 **Einleitung** (84)
 Fließkommazahlen und ihre Verarbeitung sind essenziell für viele rechenintensive Anwendungen, die sich heute kaum noch aus unserem Leben herausdenken lassen. Im Rahmen dieses Projekts wurde daher eine modulare Floating-Point Unit (FPU) mit intergrierter FMA-Funktionalität entwickelt. Der Aufbau der FPU und des begleitenden Rahmenprogramms wird im Folgenden erläutert. Anschließend folgt eine Einordnung der FMA-Operation, ihrer Bedeutung in aktuellen Rechnerarchitekturen und ihrer Rolle in praxisrelevanten Anwendungen. Abschließend wird unsere FPU anhand geeigneter Metriken evaluiert und mit realen Floating-Point Units verglichen, um ihre Leistungsfähigkeit realistisch einzuordnen.
 
@@ -43,7 +10,7 @@ IEEE 754 ist der etablierte Standard zur Darstellung von Fließkommazahlen in Co
 
 (-1)^sign * 2^(Exponent - Bias) * (1.Mantissenbits)
 
-Im Vergleich zu Festkommazahlen lassen sich damit sehr große und sehr kleine Werte platzsparend abbilden, allerdings nur näherungsweise, was zu Rundungsfehlern führen kann. Die Anzahl der Exponentenbits bestimmt den darstellbaren Wertebereich, die Anzahl der Mantissenbits die Genauigkeit in Bezug auf Stellen. 
+Im Vergleich zu Festkommazahlen lassen sich damit sehr große und sehr kleine Werte platzsparend abbilden, allerdings nur näherungsweise, was zu Rundungsfehlern führen kann. Die Anzahl der Exponentenbits bestimmt den darstellbaren Wertebereich, die Anzahl der Mantissenbits die Genauigkeit in Bezug auf Stellen. Standardmäßig sind für das Vorzeichen 1 bit, den Exponenten 8 bit und für die Mantisse 23 bits vorgeschrieben, allerdings ist die Anzahl der Exponenten- und Mantissenbits in unserer FPU gemäß der Aufgabenstellung variabel.
 
 Der Standard definiert außerdem die Handhabung von Sonderfällen wie NaN, +-Unendlich und 0 sowie zulässige Operationen, Rundungsmodi und Status-Flags. 
 
@@ -70,7 +37,7 @@ Zu jeder Operation werden Status-Flags gesetzt:
 
 Underflow signalisiert, dass das Ergebnis näher an 0 liegt, als darstellbar ist. Inexact weist auf Rundungsfehler hin, beispielsweise bei der Darstellung von Brüchen wie 1/3.
 
-Die FPU wird über ein Rahmenprogramm gesteuert. Nutzer definieren Operationen in einer .csv Datei und übergeben sie per Kommandozeilenargument. Optional können auch Mantissen- und Exponentengröße (sofern Summe = 31) sowie der Rundungsmodus angegeben werden (Valentin).
+Die FPU wird über ein Rahmenprogramm gesteuert. Nutzer definieren Operationen in einer .csv-Datei und übergeben sie per Kommandozeilenargument. Optional können auch Mantissen- und Exponentengröße (sofern Summe = 31) sowie der Rundungsmodus angegeben werden (Valentin).
 
 Nach dem Einlesen wird jede Zeile in ein Request-Struct übersetzt (Takeru) und die Simulation wird gestartet (Kai). Die Requests werden sequenziell abgearbeitet: Die FPU agiert als Router und aktiviert per Enable-Signal nur das jeweils benötigte Untermodul (Kai). 
 
@@ -85,11 +52,40 @@ Die Ergebnisse werden ausgegeben, Status-Flags im Result-Struct gespeichert.
 
 Zusätzlich stellt die FPU Hilfsmethoden bereit, um +-INF, sowie die unter den gegebenen Größenparametern minimalen und maximalen darstellbaren Werte zurückzugeben (Takeru, FPU_Utils.hpp).
 
+**Vorteile und Einsatz von FMA - Literaturrecherche**
 
+Die Fused Multiply-Add (FMA) Operation kombiniert Multipliktion und Addition zu einem einzigen Rechenschritt, ohne Zwischenrundung. Das verbessert sowohl die numerische Genauigkeit als auch die Rechenleistung, da Speicherzugriffe und Rundungsfehler minimiert werden.
 
+Ein zentrales Einsatzgebiet ist die Verarbeitung neuronaler Netze. Dort folgt nahezu jede Neuron-Berechnung dem Schema:
 
+ouput = bias + (weight x input)
 
-**Arbeitsteilung** habe ich bewusst noch nicht geschrieben
+Dies entspricht exakt einer FMA. In tiefen Netzwerken kann FMA die Genauigkeit deutlich verbessern, da Rundungsfehler nicht kumulativ auftreten. 
+
+Auch in anderen Bereichen ist FMA essenziell, insbesondere dort, wo große Datenmengen in paralleler SIMD-Struktur (Single Instruction, Multiple Data) auftreten. Typische Beispiele sind:
+
+- Grafikprozessoren (GPUs): Bei Bildverarbeitung, Computervision, 3D-Rendering
+- Wissenschaftliche Simulationen: Wettermodelle, Strömungssimulationen
+- Signalverarbeitung: z.B. in Audio-, Radar- oder Videotechnik
+
+Allen Anwendungen gemeinsam ist: Daten lassen sich als Matrix- odr Vektoroperationen darstellen, Rechenmuster, die stark von FMA profitieren. 
+
+Moderne GPU-Instruktionssätze optimieren FMA zusätzlich: Selbst einfache Operationen wie FADD oder FMUL werden intern als FMA umgesetzt, wobei unbenötigte Operanden durch Identitätselemente ersetzt werden (beispielsweise a + (b x 1) oder 0 + (a x b)). Dadurch kann hardware gezielter optimiert und parallele Ausführung effizienter gestaltet werden. 
+
+FMA ist somit nicht nur schneller, sondern bildet die rechnerische Grundlage für viele Hochleistungsanwendungen. 
+
+**Evaluation anhand einer Metrik**
+Um den Vorteil der FMA gegenüber einer sequenziellen Ausführung von FMUL und FADD zu zeigen, haben wir uns entschieden, den Rundungsfehler in Matlab zu plotten. 
+
+**Fazit**
+Die Implementierung einer modularen Floating-Point-Unit mit FMA-Funktionalität ermöglichte uns nicht nur ein tieferes Verständnis der IEEE 754 Arithmetik, sondern auch der Herausforderungen bei präziser Gleitkomma-Berechnung. Durch den Fokus auf Korrektheit, Modularität und Erweiterbarkeit konnten wir ein System entwickeln, das flexibel, konfigurierbar, benutzerfreundlich und leicht integrierbar ist.
+
+Spannende nächste Schritte wären die Erweiterung auf Double Precision oder die vollständige Integration in den TinyRISC-Prozessor mit Steuerlogik auf Befehlsebene.
+ 
+
+<>------------------------------------------------------------<>
+
+## was noch fehlt: wie anbinden an tinyrisc, evaluation anhand metrik tatsächliche werte
 
 ## Ich präsentiere euch morgen nochmal die ergebnisse der literaturrecherche und wie die struktur des berichts aussehen sollte. nachdem ich die teile geschrieben habe, ist mir aufgefallen, dass die aktuelle reihenfolge der teile nicht so viel sinn ergibt. darum kümmere ich mich aber, keine sorge.
 
@@ -137,3 +133,36 @@ Die Ergebnisse werden anschließend auf der Konsole ausgegeben und die Status-Fl
 Zusätzlich stell die FPU vier geforderte Hilfsmethoden bereit, die +INF, -INF, sowie den maximalen und minimalen darstellbaren Wert zurückgeben (Takeru, FPU_Utils.hpp). 
 
 Ein optionaler CLI-Parameter erlaubt die Auswahl eines Rundungsmodus (IEEE 754).
+
+**Beschreibung des FMA moduls (Valentin)**:
+Fused Multiply-Add (FMA) berechnet die beiden Operationen Multiplikation und Addition innerhalb eines einzigen Taktzyklus. Die Implementierung erfolgt mithilfe des Submoduls FPU_FusedMultiplyAdd_submodule.hpp. 
+
+Die letzten beiden übergebenen Operanden werden dabei zunächst multipliziert und, anschließend wird das Ergebnis mit dem ersten Operanden addiert.
+
+Die Multiplikation unterscheidet sich von einer klassischen Gleitkomma-Multiplikation insofern, als das Produkt der übergebenen Mantissen nicht sofort auf die ursprüngliche Mantissenbreite gekürzt wird. Stattdessen wird das Produkt in doppelter Mantissenlänge weiterverwendet.
+
+Erst nach der Addition erfolgt die Normalisierung und Rundung der Ergebnis-Mantisse auf die vorgegebene Breite. Dabei kann es, je nach Bitbesetzung, zu Informationsverlust durch Rundung kommen.
+
+Der zentrale Vorteil von FMA besteht darin, dass nur einmal am Ende gerundet wird. Würde man Multiplikation und Addition getrennt in je einem Taktyklus durchführen, müsste bereits nach der ersten Operation gerundet werden, was insgesamt zu einem größeren Genauigkeitsverlust führen kann.
+
+**Vorteile von FMA und einsatzbereich (Takeru)**:
+
+Das Fused-Multiply-Add (FMA) ist eine ternäre Operation, die drei Operanden verarbeitet: Sie multipliziert zwei Werte b x c und addiert anschließend einen dritten Wert a, alles in einem einzigen Rechenschritt, ohne Zwischenrundung. 
+
+Gerade in der Verarbeitung neuronaler Netze ist diese Operation essenziell. Dort werden Matrix-Vektor-Multiplikationen ausgeführt, z.B. zur Berechnung der Gewichtung jeder Neuron-Verbindung. Diese Rechenmuster entsprechen exakt dem FMA-Schema: 
+
+output = bias + (weight x input)
+
+FMA bringt dabei zwei entscheidende Vorteile: 
+
+1. Performance:
+    Durch eine Aufteilung in zwei Operationen (Multiplikation, dann Addition), werden mehr CPU-Takte benötigt. Da das Zwischenergebnis nach jedem Takt gespeichert werden muss, entstehen zusätzliche Register- und Speicherzugriffe, was die Verarbeitung erheblich verlangsamt. FMA reduziert diesen Aufwand auf einen einzigen Takt. 
+
+2. Numerische Genauigkeit:
+    Im Fall einer getrennten Ausführung der Multiplikation und Addition wird bereits nach der Multiplikation das Ergebnis gerundet. Daraufhin wird das Ergebnis nach der Addition erneut gerundet. Dies führt zu kumulativen Rundungsfehlern, die sich besonders in tiefen neuronalen Nnetzen stark auswirken können. Da FMA die Rundung erst ganz am Ende durchführt, können genauere Ergebnisse erziehlt werden. 
+    
+**Einsatzbereich**
+Aufgrund dieser Vorteile ist FMA überall dort von Nutzen, wo viele Multiplikationen und Additionen eng gekoppelt sind, insbesondere in Matrix-Vektor- oder Matrix-Matrix-Multiplikationen. 
+
+Ein zentrales Einsatzgebiet sind Grafikprozessoren (GPUs). Diese verfügen über hunderte bis tausende SIMD (Single Instruction, Multiple Data) Kerne, die gleichzeitig identische Operationen auf unterschiedlichen Daten ausführen. Gerade für 3d-Modelle in der Computergrafik oder für die Bildverarbeitung lassen sich viele Rechenschritte als Matrixoperationen darstellen, was ideal für FMA ist. 
+FMA eignet sich also hervorragend für die Verarbeitung großer Datenströme, wie in der Signalverarbeitung, in wissenschaftlichen Simulationen, in der Computergrafik oder im Machine Learning Bereich.

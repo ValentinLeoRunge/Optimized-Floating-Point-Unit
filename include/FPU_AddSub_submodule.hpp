@@ -215,28 +215,33 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     case 0:
       // round to nearest, ties to even
       if (round_bit && (ro_mantissa_normalized & 1)) {
+        printf("Rounding to nearest, tying to even.\n");
         increment = true;
       }
       break;
     case 1:
       // round to nearest, ties away from zero
       if (round_bit) {
+        printf("Rounding to nearest, tying away from zero.\n");
         increment = true;
       }
       break;
     case 2:
+      printf("Rounding towards zero.\n");
       // round toward zero
       // truncate -> do nothing
       break;
     case 3:
       // round toward +INF
       if (!ro_sign && round_bit) {
+        printf("Rounding towards INF.\n");
         increment = true;
       }
       break;
     case 4:
       // round toward -INF
       if (ro_sign && round_bit) {
+        printf("Rounding towards -INF.\n");
         increment = true;
       }
       break;
