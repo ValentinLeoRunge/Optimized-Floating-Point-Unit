@@ -35,10 +35,10 @@ Aufgrund dieser Vorteile ist FMA überall dort von Nutzen, wo viele Multiplikati
 Ein zentrales Einsatzgebiet sind Grafikprozessoren (GPUs). Diese verfügen über hunderte bis tausende SIMD (Single Instruction, Multiple Data) Kerne, die gleichzeitig identische Operationen auf unterschiedlichen Daten ausführen. Gerade für 3d-Modelle in der Computergrafik oder für die Bildverarbeitung lassen sich viele Rechenschritte als Matrixoperationen darstellen, was ideal für FMA ist. 
 FMA eignet sich also hervorragend für die Verarbeitung großer Datenströme, wie in der Signalverarbeitung, in wissenschaftlichen Simulationen, in der Computergrafik oder im Machine Learning Bereich.
 
-**Einleitung**
+**Einleitung** (84)
 Fließkommazahlen und ihre Verarbeitung sind essenziell für viele rechenintensive Anwendungen, die sich heute kaum noch aus unserem Leben herausdenken lassen. Im Rahmen dieses Projekts wurde daher eine modulare Floating-Point Unit (FPU) mit intergrierter FMA-Funktionalität entwickelt. Der Aufbau der FPU und des begleitenden Rahmenprogramms wird im Folgenden erläutert. Anschließend folgt eine Einordnung der FMA-Operation, ihrer Bedeutung in aktuellen Rechnerarchitekturen und ihrer Rolle in praxisrelevanten Anwendungen. Abschließend wird unsere FPU anhand geeigneter Metriken evaluiert und mit realen Floating-Point Units verglichen, um ihre Leistungsfähigkeit realistisch einzuordnen.
 
-**Erklärung von IEEE 754**
+**Erklärung von IEEE 754** (123)
 IEEE 754 ist der etablierte Standard zur Darstellung von Fließkommazahlen in Computern. Er basiert auf dem Prinzip der wissenschaftlichen Notation, überträgt dieses jedoch auf das Binärsystem: Eine Zahl wird dargestellt durch ein Vorzeichen (Sign), einen Exponenten und eine Mantisse in der Form:
 
 (-1)^sign * 2^(Exponent - Bias) * (1.Mantissenbits)
@@ -49,7 +49,54 @@ Der Standard definiert außerdem die Handhabung von Sonderfällen wie NaN, +-Une
 
 Auf dieser Grundlage basiert auch die technische Umsetzung unserer Module:
 
-**Überblick über die Floating-Point-Unit (FPU) und das zugehörige Rahmenprogramm**
+
+**Überblick und Architektur der Floating-Point-Unit (FPU)** (229)
+Die FPU wurde gemäß IEEE 754 als modulares SystemC-Modul implementiert. Sie unterstützt sechs Operationen: 
+
+- FADD (8): f1 + f2
+- FSUB (9): f1 - f2
+- FMUL (10): f1 * f2
+- FMIN (13): min(f1, f2)
+- FMAX (14): max(f1, f2)
+- FMA (Fused Multiply-Add)(15): f3 + (f1 * f2) in einem Taktzyklus ohne Zwischenrundung
+
+Zu jeder Operation werden Status-Flags gesetzt: 
+- Sign
+- Zero
+- NaN
+- Overflow
+- Underflow
+- Inexact
+
+Underflow signalisiert, dass das Ergebnis näher an 0 liegt, als darstellbar ist. Inexact weist auf Rundungsfehler hin, beispielsweise bei der Darstellung von Brüchen wie 1/3.
+
+Die FPU wird über ein Rahmenprogramm gesteuert. Nutzer definieren Operationen in einer .csv Datei und übergeben sie per Kommandozeilenargument. Optional können auch Mantissen- und Exponentengröße (sofern Summe = 31) sowie der Rundungsmodus angegeben werden (Valentin).
+
+Nach dem Einlesen wird jede Zeile in ein Request-Struct übersetzt (Takeru) und die Simulation wird gestartet (Kai). Die Requests werden sequenziell abgearbeitet: Die FPU agiert als Router und aktiviert per Enable-Signal nur das jeweils benötigte Untermodul (Kai). 
+
+Die Unterteilung ist wie folgt strukturiert, um Redundanz zu vermeiden:
+
+- Add/Sub (Kai)
+- Mul (Kai)
+- Min/Max (Takeru)
+- FMA (Valentin)
+
+Die Ergebnisse werden ausgegeben, Status-Flags im Result-Struct gespeichert. 
+
+Zusätzlich stellt die FPU Hilfsmethoden bereit, um +-INF, sowie die unter den gegebenen Größenparametern minimalen und maximalen darstellbaren Werte zurückzugeben (Takeru, FPU_Utils.hpp).
+
+
+
+
+
+**Arbeitsteilung** habe ich bewusst noch nicht geschrieben
+
+## Ich präsentiere euch morgen nochmal die ergebnisse der literaturrecherche und wie die struktur des berichts aussehen sollte. nachdem ich die teile geschrieben habe, ist mir aufgefallen, dass die aktuelle reihenfolge der teile nicht so viel sinn ergibt. darum kümmere ich mich aber, keine sorge.
+
+## Danke, ich hab auch noch paar erwähenenswerte dinge. Zum einen, dass IEEE 754 viele Zahlen in geringem Platz darstellen kann. Auch der Vergleich mit wissenschaftlicher notation, der das Verständnis erleichtert sollte irgendwo erwähnt werden. Auch dass viele moderne GPUs oder ähnliche recheneinheiten, nur fma unterstützen, und für add und mul einfach leere werte setzen. von daher ist wichtig dass fma, addsub, und mul gleich funktionieren.  
+
+
+**Überblick über die Floating-Point-Unit (FPU) und das zugehörige Rahmenprogramm** (208)
 Gemäß IEEE 754 und der Aufgabenstellung unterstützt das Modul folgende Operationen mit Opcodes:
 8. FADD: Addition zweier Fließkommazahlen (f1 + f2)
 9. FSUB: Subtraktion (f1 - f2)
@@ -72,14 +119,21 @@ Die FMA-Operation ist eine ternäre Berechnung, bei der Multiplikation und Addit
 Ein Underflow tritt auf, wenn ein Ergebnis näher an 0 liegt, als durch das gewählte Format darstellbar ist. Die Zahl wird dann auf 0 gesetzt, obwohl dies eigentlich nicht der Fall ist. 
 Die Inexact Flag signalisiert einen Rundungsfehler, etwa bei der Darstellung irrationaler Zahlen ins Binärsystem, deren Darstellungen zwangsläufig ungenau ist. 
 
+**Architektur und Implementierung** (183)
+Die Floating-Point-Unit (FPU) wurde modular aufgebaut und wird über ein C-Rahmenprogramm gesteuert. Nutzer definieren Operationen in einer .csv Datei im Format "opcode, operand1, operand2, operand3 (falls FMA)" und übergeben diese beim Programmaufruf als Argument. Optional lassen sich Exponenten- und Mantissenlänge angeben, deren Summe 31 ergeben muss (Valentin).
+
+Nach dem Einlesen wird jede Zeile in ein Request-Struct übersetzt, das die gewählte Operation sowie die Operanden enthält (Takeru). Di*e Simulation, das Makefile und die Ordnerstruktur wurden von Kai erstellt. Nach erfolgreichem Einlesen startet die SystemC-Simulation automatisch.
+
+Die Requests werden nacheinander verarbeitet: Die FPU agiert als Router und delegiert die jeweilige Anfrage an das passende Untermodul. Alle Submodule werden zu Beginn instanziiert, aber nur bei Bedarf aktiviert (mittels Enable-Signal). Die Aufteilung erfolgte wie folgt:
 
 
+- Add/Sub (Kai)
+- Mul (Kai)
+- Min/Max (Takeru)
+- FMA (Valentin)
 
+Die Ergebnisse werden anschließend auf der Konsole ausgegeben und die Status-Flags werden in einem Results-Struct gespeichert. 
 
+Zusätzlich stell die FPU vier geforderte Hilfsmethoden bereit, die +INF, -INF, sowie den maximalen und minimalen darstellbaren Wert zurückgeben (Takeru, FPU_Utils.hpp). 
 
-
-**Arbeitsteilung** habe ich bewusst noch nicht geschrieben
-
-## Ich präsentiere euch morgen nochmal die ergebnisse der literaturrecherche und wie die struktur des berichts aussehen sollte. nachdem ich die teile geschrieben habe, ist mir aufgefallen, dass die aktuelle reihenfolge der teile nicht so viel sinn ergibt. darum kümmere ich mich aber, keine sorge.
-
-## Danke, ich hab auch noch paar erwähenenswerte dinge. Zum einen, dass IEEE 754 viele Zahlen in geringem Platz darstellen kann. Auch der Vergleich mit wissenschaftlicher notation, der das Verständnis erleichtert sollte irgendwo erwähnt werden. Auch dass viele moderne GPUs oder ähnliche recheneinheiten, nur fma unterstützen, und für add und mul einfach leere werte setzen. von daher ist wichtig dass fma, addsub, und mul gleich funktionieren.  
+Ein optionaler CLI-Parameter erlaubt die Auswahl eines Rundungsmodus (IEEE 754).
