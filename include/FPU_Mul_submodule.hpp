@@ -239,8 +239,8 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
     // DEBUG PRINT: Result of internal calculation
     printf("Result calculation in Mul submodule:\n");
     printf("> Input a: 0x%08X, Input b: 0x%08X\n", a, b);
-    printf("> Sign: %u, Exponent: %u, Mantissa: 0x%08X\n", ro_sign, ro_exponent,
-           ro_mantissa_normalized);
+    printf("> Sign: %u, Exponent: %ld, Mantissa: 0x%08X\n", ro_sign,
+           ro_exponent, ro_mantissa_normalized);
     printf("> Result as bit pattern: 0x%08X\n", ro_result);
 
     done_event.notify();
