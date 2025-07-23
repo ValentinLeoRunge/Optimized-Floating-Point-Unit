@@ -1,7 +1,8 @@
 //Special Test
 15, 0x3c800001, 0x40ff8000, 0x40800001 -> gives exact result
 <placeholder for what happens when using add and mul seperatly>
-
+<10, 0x40ff8000, 0x40800001>
+<8, 0x41FF8002, 0x3c800001> -> gives inexact result, with rounding error
 
 //testing mul
 
