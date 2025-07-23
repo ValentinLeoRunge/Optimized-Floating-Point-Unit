@@ -70,6 +70,9 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     uint32_t b_bits = r2.read();
     uint32_t c_bits = r3.read();
 
+	bool bcZero = false;
+	bool bcInf = false;
+
     // Special cases und Signale
 
     /*
@@ -177,8 +180,10 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
         printf(">>>SPECIAL CASE: x * inf = inf<<<");
         bc_exponent = exponent_mask;
         bc_mantissa = 0;
+		bcInf = true;
       } else {
         printf(">>>SPECIAL CASE: x * 0 = 0<<<");
+		bcZero = true;
       }
 
       // zero.write(true); -> result may not be zero if r1 is not zero
@@ -251,14 +256,29 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
       printf("\n");
 
       // determine sign
-      uint8_t bc_sign = c_sign ^ b_sign;
+    uint8_t bc_sign = c_sign ^ b_sign;
 
-      // calculate exponent
-      if ((c_exponent + b_exponent - bias) > bias * 2) {
-        inexact.write(true);
+    bc_exponent = c_exponent + b_exponent - bias; // TODO: Hier kann Overflow/ Underflow entstehen
+	int64_t bc_exponent_checker = (uint64_t) c_exponent + (uint64_t) b_exponent - bias;
+	printf("%llu", bc_exponent_checker);
+
+	// check for overflow
+    if (bc_exponent_checker >= (int64_t)exponent_mask) {
+      overflow.write(true);
+		printf("checker OVERFLOW");
+      if (bc_sign) {
+		bc_exponent = exponent_mask;
+		bc_mantissa = 0;
+      } else {
+		bc_exponent = exponent_mask;
+		bc_mantissa = 0;
       }
-      bc_exponent = c_exponent + b_exponent -
-                    bias; // TODO: Hier kann Overflow/ Underflow entstehen
+    } else if (bc_exponent_checker <= 0) {
+      	printf("Exponent not within normalized range.\n");
+      	underflow.write(true);
+      	bc_exponent = 0;
+		bc_mantissa = 0;
+    }
 
       // calculate mantissa
       bc_mantissa =
@@ -355,11 +375,16 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     uint64_t a_mantissa_explicit =
         (1ULL << (64 - (size_exponent + 1))) | ((uint64_t)a_mantissa << 32);
 
-    uint64_t bc_mantissa_explicit = // TODO check this part
+	uint64_t bc_mantissa_explicit = 0;
+
+	if (!bcZero && !bcInf){
+		printf("\n\nCHECKER\n\n");
+    	bc_mantissa_explicit = // TODO check this part
         (1ULL << (64 - (size_exponent + 1))) |
         (bc_mantissa_normalized
          << (size_exponent +
              1)); // hier gehen keine bits verloren: max 63 + 1 bits = 64
+	}
 
     printf("Reading The Input a\n");
     printf("a:\n");
@@ -410,10 +435,15 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
 
     // bc + nan = nan
     if (isNan(a_bits, size_exponent, size_mantissa)) {
-      nan.write(true);
-      ro.write(getPosNan(size_exponent, size_mantissa));
-      done_event.notify();
-      return;
+      	nan.write(true);
+      	if (a_sign == 0){
+			ro.write(getPosNan(size_exponent, size_mantissa));
+      	} else {
+			ro.write(getNegNan(size_exponent, size_mantissa));
+			sign.write(true);
+		}
+		done_event.notify();
+      	return;
     }
 
     if ((isPosInf(bc_result, size_exponent, size_mantissa) &&
@@ -622,28 +652,25 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
     printf("\n-----------------------------------------------------------------"
            "-----------\n");
 
-    // TODO zero
-    // wird gesetzt wenn ergebnis 0 ist
     if (rounded_ro_result == 0) {
-      zero.write(true);
-    }
-    // TODO sign -
-    // wird gesetzt wenn vorzeichen von result - ist
-    if (ro_sign == 1) {
-      sign.write(true);
-    }
-
-    if (ro_exponent == 0 && ro_mantissa != 0) {
-      underflow.write(true);
-    }
-
-    if (ro_exponent == exponent_mask) { // Exponent nur 1
-      printf("result was inf when it was not expected to be");
-      overflow.write(true);
-    }
-
-    ro.write(rounded_ro_result);
-
+      	zero.write(true);
+    	ro.write(0);
+    } else if (ro_exponent == 0 && ro_mantissa != 0) {
+      	underflow.write(true);
+		ro.write(0);
+    } else if (ro_exponent == exponent_mask) { // Exponent nur 1
+		overflow.write(true);
+		if (ro_sign == 0){
+			ro.write(getPosInf(size_exponent, size_mantissa));
+		} else {
+			ro.write(getNegInf(size_exponent, size_mantissa));
+		}
+    } else {
+		if (ro_sign == 1) {
+    		sign.write(true);
+		}
+		ro.write(rounded_ro_result);
+	}
     done_event.notify();
   }
 };

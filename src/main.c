@@ -149,6 +149,11 @@ uint32_t float_to_32_bit_register(uint8_t size_exponent, uint8_t size_mantissa,
     exit(1);
   }
 
+	if (size_exponent <= 0 || size_mantissa <= 0){
+		fprintf(stderr, "Invalid Mantissa or Exponent length (has to be greater than 0)\n");
+	exit(1);
+	}
+
   uint32_t result = 0;
 
   // create copy of bits for value
