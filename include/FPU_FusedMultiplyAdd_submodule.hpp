@@ -49,13 +49,10 @@ using namespace sc_dt;
 
 // helper functions
 using fpu_utils::getNegInf;
-using fpu_utils::getNegNan;
 using fpu_utils::getPosInf;
-using fpu_utils::getPosNan;
+using fpu_utils::getNan;
 using fpu_utils::isInf;
 using fpu_utils::isNan;
-using fpu_utils::isNegNan;
-using fpu_utils::isPosNan;
 using fpu_utils::isZero;
 
 SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
@@ -172,7 +169,7 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
         (isInf(b_bits, size_exponent, size_mantissa) && isZero(c_bits))) {
       printf(">>>SPECIAL CASE: inf * 0 = nan<<<");
       nan.write(true);
-	  ro.write(getPosNan(size_exponent, size_mantissa));
+	  ro.write(getNan(size_exponent, size_mantissa));
       done_event.notify();
       return;
     }
@@ -182,7 +179,7 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
         isNan(b_bits, size_exponent, size_mantissa)) {
       printf(">>>SPECIAL CASE: x * nan = nan<<<");
       nan.write(true);
-		ro.write(getPosNan(size_exponent, size_mantissa));
+		ro.write(getNan(size_exponent, size_mantissa));
       done_event.notify();
       return;
     }
@@ -465,7 +462,7 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
     // bc + nan = nan
     if (isNan(a_bits, size_exponent, size_mantissa)) {
       	nan.write(true);
-      	ro.write(getPosNan(size_exponent, size_mantissa));
+      	ro.write(getNan(size_exponent, size_mantissa));
 		done_event.notify();
       	return;
     }
@@ -475,7 +472,7 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
         (isNegInf(bc_result, size_exponent, size_mantissa) &&
          isPosInf(a_bits, size_exponent, size_mantissa))) {
       nan.write(true);
-      ro.write(getPosNan(size_exponent, size_mantissa));
+      ro.write(getNan(size_exponent, size_mantissa));
       done_event.notify();
       return;
     } else if (isPosInf(bc_result, size_exponent, size_mantissa) ||
