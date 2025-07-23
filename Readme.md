@@ -85,6 +85,8 @@ Spannende nächste Schritte wären die Erweiterung auf Double Precision oder die
 
 <>------------------------------------------------------------<>
 
+## was noch fehlt: wie anbinden an tinyrisc, evaluation anhand metrik tatsächliche werte
+
 ## Ich präsentiere euch morgen nochmal die ergebnisse der literaturrecherche und wie die struktur des berichts aussehen sollte. nachdem ich die teile geschrieben habe, ist mir aufgefallen, dass die aktuelle reihenfolge der teile nicht so viel sinn ergibt. darum kümmere ich mich aber, keine sorge.
 
 ## Danke, ich hab auch noch paar erwähenenswerte dinge. Zum einen, dass IEEE 754 viele Zahlen in geringem Platz darstellen kann. Auch der Vergleich mit wissenschaftlicher notation, der das Verständnis erleichtert sollte irgendwo erwähnt werden. Auch dass viele moderne GPUs oder ähnliche recheneinheiten, nur fma unterstützen, und für add und mul einfach leere werte setzen. von daher ist wichtig dass fma, addsub, und mul gleich funktionieren.  
