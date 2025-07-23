@@ -120,8 +120,10 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
     uint32_t res;
     // which op?
     if (op.read().to_uint() == 13) {
+      printf("Operation: Min\n");
       res = (a <= b) ? a_bits : b_bits;
     } else if (op.read().to_uint() == 14) {
+      printf("Operation: Max\n");
       res = (a >= b) ? a_bits : b_bits;
     } else {
       fprintf(stderr, "Invalid opcode for Min/Max module: %d",
