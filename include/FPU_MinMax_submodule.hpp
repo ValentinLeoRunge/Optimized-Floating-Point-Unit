@@ -27,7 +27,9 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
   sc_out<bool> zero, sign, overflow, underflow, inexact, nan;
 
   // IEEE 754 format paramters
-  uint8_t size_exponent, size_mantissa, round_mode;
+  uint8_t size_exponent, size_mantissa;
+
+  sc_event done_event;
 
   // Helper function to determine whether a number equals the representation of
   // NaN
@@ -42,11 +44,11 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
   SC_HAS_PROCESS(FPU_MINMAX_SUBMODULE);
 
   FPU_MINMAX_SUBMODULE(sc_module_name name, uint8_t size_exponent,
-                       uint8_t size_mantissa, uint8_t round_mode)
+                       uint8_t size_mantissa)
       : sc_module(name), size_exponent(size_exponent),
-        size_mantissa(size_mantissa), round_mode(round_mode) {
+        size_mantissa(size_mantissa) {
     SC_METHOD(update);
-    sensitive << enable;
+    sensitive << enable << r1 << r2;
     dont_initialize();
   }
 
@@ -76,6 +78,7 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
       inexact.write(0);
       zero.write(0);
       sign.write(0);
+      done_event.notify();
       return;
     } else if (a_nan) {
 
@@ -93,6 +96,7 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
         sign.write(0);
 
       ro.write(b_bits);
+      done_event.notify();
       return;
     } else if (b_nan) {
 
@@ -110,6 +114,7 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
         sign.write(0);
 
       ro.write(a_bits);
+      done_event.notify();
       return;
     }
 
@@ -125,13 +130,7 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
     } else if (op.read().to_uint() == 14) {
       printf("Operation: Max\n");
       res = (a >= b) ? a_bits : b_bits;
-    } else {
-      fprintf(stderr, "Invalid opcode for Min/Max module: %d",
-              op.read().to_uint());
-      exit(1);
-    }
-
-    // write result in ro
+    } // write result in ro
 
     // set flags
     zero.write(isZero(res));
@@ -157,6 +156,8 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
     printf("Result as bit pattern (uint32_t): %u\n", res);
     // printf("Result as float: %f\n", ro_result_float);
     printf(">------------------------------\n");
+
+    done_event.notify();
 
     ro.write(res);
   }

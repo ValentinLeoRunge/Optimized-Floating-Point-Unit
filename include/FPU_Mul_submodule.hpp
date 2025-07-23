@@ -22,7 +22,6 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
   // inputs
   sc_in<bool> enable;
   sc_in<uint32_t> r1, r2;
-  sc_in<sc_bv<4>> op;
 
   // outputs
   sc_out<uint32_t> ro;
@@ -40,7 +39,7 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
       : sc_module(name), size_exponent(size_exponent),
         size_mantissa(size_mantissa), round_mode(round_mode) {
     SC_METHOD(update);
-    sensitive << enable << r1 << r2 << op;
+    sensitive << enable << r1 << r2;
     dont_initialize();
   }
 

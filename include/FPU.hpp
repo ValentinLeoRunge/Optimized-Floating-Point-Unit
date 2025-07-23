@@ -64,8 +64,7 @@ SC_MODULE(FPU) {
     fma = new FPU_FUSEDMULTIPLYADD_SUBMODULE("fusedMultiplyAdd", sizeExponent,
                                              sizeMantissa, roundMode);
     mul = new FPU_MUL_SUBMODULE("mul", sizeExponent, sizeMantissa, roundMode);
-    minMax = new FPU_MINMAX_SUBMODULE("minMax", sizeExponent, sizeMantissa,
-                                      roundMode);
+    minMax = new FPU_MINMAX_SUBMODULE("minMax", sizeExponent, sizeMantissa);
 
     // connect submodule signals
     addSub->r1(r1_sig);
@@ -83,7 +82,6 @@ SC_MODULE(FPU) {
     fma->r1(r1_sig);
     fma->r2(r2_sig);
     fma->r3(r3_sig);
-    fma->op(op_sig);
     fma->enable(fma_en);
     fma->ro(fma_ro);
     fma->zero(fma_zero);
@@ -95,7 +93,6 @@ SC_MODULE(FPU) {
 
     mul->r1(r1_sig);
     mul->r2(r2_sig);
-    mul->op(op_sig);
     mul->enable(mul_en);
     mul->ro(mul_ro);
     mul->zero(mul_zero);
@@ -118,7 +115,8 @@ SC_MODULE(FPU) {
     minMax->nan(minmax_nan);
 
     SC_THREAD(select_outputs);
-    sensitive << addSub->done_event << mul->done_event << fma->done_event;
+    sensitive << addSub->done_event << mul->done_event << fma->done_event
+              << minMax->done_event;
 
     SC_THREAD(update);
     sensitive << clk.pos();
