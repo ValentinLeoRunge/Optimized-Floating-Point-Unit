@@ -72,8 +72,8 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     uint32_t exponent_mask = (1 << size_exponent) - 1;
 
     // extract components
-    bool a_sign = (a >> 31) & 1;
-    bool b_sign = (b >> 31) & 1;
+    uint32_t a_sign = (a >> 31) & 1;
+    uint32_t b_sign = (b >> 31) & 1;
     uint32_t a_exponent = (a >> (31 - size_exponent)) & exponent_mask;
     uint32_t b_exponent = (b >> (31 - size_exponent)) & exponent_mask;
     uint32_t a_mantissa = a & mantissa_mask;
@@ -84,7 +84,10 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
 
     // change sign of second operand for subtraction
     if (opcode == "1001") {
+      printf("Changed 0x%08X sign from %u to %u.\n", b, b_sign, b_sign ^ 1);
       b_sign ^= 1;
+      b = b ^ (b_sign << 31);
+      printf("B is now: 0x%08X.\n", b);
     }
 
     // handle special addition cases:
@@ -150,52 +153,58 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     }
 
     // calculate raw mantissa
-    uint32_t ro_mantissa;
+    uint32_t ro_mantissa_explicit;
     uint32_t ro_sign;
     if (a_sign == b_sign) {
-      ro_mantissa = a_mantissa_explicit + b_mantissa_explicit;
+      ro_mantissa_explicit = a_mantissa_explicit + b_mantissa_explicit;
       ro_sign = a_sign;
     } else {
       if (a_mantissa_explicit >= b_mantissa_explicit) {
-        ro_mantissa = a_mantissa_explicit - b_mantissa_explicit;
+        ro_mantissa_explicit = a_mantissa_explicit - b_mantissa_explicit;
         ro_sign = a_sign;
       } else {
-        ro_mantissa = b_mantissa_explicit - a_mantissa_explicit;
+        ro_mantissa_explicit = b_mantissa_explicit - a_mantissa_explicit;
         ro_sign = b_sign;
       }
     }
 
-    // extract rounding bits
-    bool round_bit = (ro_mantissa >> (size_mantissa - 1)) & 1;
-    bool sticky_bit = (ro_mantissa & ((1ULL << (size_mantissa - 1)) - 1)) != 0;
+    bool round_bit = 0;
 
     // normalize mantissa and adjust exponent
     int leading_bit_pos = size_mantissa + 1;
-    if (ro_mantissa & (1ULL << leading_bit_pos)) {
+    if (ro_mantissa_explicit & (1ULL << leading_bit_pos)) {
       // leading 1 two before '.'
-      if (ro_mantissa & 1) {
+      if (ro_mantissa_explicit & 1) {
         inexact.write(true);
         round_bit = 1;
       }
-      ro_mantissa >>= 1;
+      ro_mantissa_explicit >>= 1;
       ro_exponent++;
     } else {
-      while (((ro_mantissa & (1ULL << (leading_bit_pos - 1))) == 0) &&
+      while (((ro_mantissa_explicit & (1ULL << (leading_bit_pos - 1))) == 0) &&
              ro_exponent > 0) {
-        ro_mantissa <<= 1;
+        ro_mantissa_explicit <<= 1;
         ro_exponent--;
       }
     }
 
     // extract normalized mantissa (without leading 1)
-    uint32_t ro_mantissa_normalized = ro_mantissa & mantissa_mask;
+    uint32_t ro_mantissa_normalized = ro_mantissa_explicit & mantissa_mask;
+
+    // zero check
+    if (ro_mantissa_normalized == 0 && ro_exponent == 0) {
+      zero.write(1);
+      ro.write(0);
+      done_event.notify();
+      return;
+    }
 
     // round
     bool increment = false;
     switch (round_mode) {
     case 0:
       // round to nearest, ties to even
-      if (round_bit && (sticky_bit || (ro_mantissa_normalized & 1))) {
+      if (round_bit && (ro_mantissa_normalized & 1)) {
         increment = true;
       }
       break;
@@ -211,13 +220,13 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
       break;
     case 3:
       // round toward +INF
-      if (!ro_sign && (round_bit || sticky_bit)) {
+      if (!ro_sign && round_bit) {
         increment = true;
       }
       break;
     case 4:
       // round toward -INF
-      if (ro_sign && (round_bit || sticky_bit)) {
+      if (ro_sign && round_bit) {
         increment = true;
       }
       break;
@@ -228,6 +237,7 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     if (increment) {
       ro_mantissa_normalized++;
       if (ro_mantissa_normalized > mantissa_mask) {
+        // normalized mantissa overflowed max mantissa
         ro_mantissa_normalized &= mantissa_mask;
         ro_exponent++;
       }
@@ -265,7 +275,7 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     printf("Result calculation in AddSub submodule:\n");
     printf("> Input a: 0x%08X, Input b: 0x%08X\n", a, b);
     printf("> Sign: %u, Exponent: %u, Mantissa: 0x%08X\n", ro_sign, ro_exponent,
-           ro_mantissa);
+           ro_mantissa_explicit);
     printf("> Result as bit pattern: 0x%08X\n", ro_result);
 
     done_event.notify();
