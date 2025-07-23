@@ -1,3 +1,39 @@
+/*
+test cases:
+//testing mul
+    //base cases - in Abhängigkeit von normalisierung
+        //case 01
+        //case 10/11
+        //case 00
+   //special cases
+   //flags
+
+//testing add
+    //base cases - in Abhängigkeit von normalisierung
+        //case 01
+        //case 10/11
+        //case 00
+   //special cases
+   //flags
+
+//testing in general
+    //+A + (+B * +C)
+    //-A + (+B * +C)
+    //+A + (-B * +C)
+    //-A + (-B * +C)
+    //+A + (+B * -C)
+    //-A + (+B * -C)
+    //+A + (-B * -C)
+    //-A + (-B * -C)
+
+    //big numbers
+    //small numbers
+
+    //special cases
+*/
+
+
+
 #ifndef FPU_FUSEDMULTIPLYADD_SUBMODULE_HPP
 #define FPU_FUSEDMULTIPLYADD_SUBMODULE_HPP
 
@@ -278,7 +314,8 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
       	underflow.write(true);
       	bc_exponent = 0;
 		bc_mantissa = 0;
-    }
+		bcZero = true;
+    } else {
 
       // calculate mantissa
       bc_mantissa =
@@ -337,6 +374,7 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
       //      mantissa_mask;	//das hier später nicht mehr verwenden: hier
       //      gehen viele bits verloren
 
+	}
     } // hier machen wir weiter wenn b oder c = 0
 
     printf("b*c:\n");
@@ -378,7 +416,6 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
 	uint64_t bc_mantissa_explicit = 0;
 
 	if (!bcZero && !bcInf){
-		printf("\n\nCHECKER\n\n");
     	bc_mantissa_explicit = // TODO check this part
         (1ULL << (64 - (size_exponent + 1))) |
         (bc_mantissa_normalized
