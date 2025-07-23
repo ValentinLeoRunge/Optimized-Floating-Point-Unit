@@ -32,8 +32,6 @@ test cases:
     //special cases
 */
 
-
-
 #ifndef FPU_FUSEDMULTIPLYADD_SUBMODULE_HPP
 #define FPU_FUSEDMULTIPLYADD_SUBMODULE_HPP
 
@@ -47,9 +45,9 @@ using namespace sc_core;
 using namespace sc_dt;
 
 // helper functions
+using fpu_utils::getNan;
 using fpu_utils::getNegInf;
 using fpu_utils::getPosInf;
-using fpu_utils::getNan;
 using fpu_utils::isInf;
 using fpu_utils::isNan;
 using fpu_utils::isZero;
@@ -59,7 +57,6 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
   // inputs
   sc_in<bool> enable;
   sc_in<uint32_t> r1, r2, r3;
-  sc_in<sc_bv<4>> op;
 
   // outputs
   sc_out<uint32_t> ro;
@@ -103,8 +100,8 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     uint32_t b_bits = r2.read();
     uint32_t c_bits = r3.read();
 
-	bool bcZero = false;
-	bool bcInf = false;
+    bool bcZero = false;
+    bool bcInf = false;
 
     // Special cases und Signale
 
@@ -168,7 +165,7 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
         (isInf(b_bits, size_exponent, size_mantissa) && isZero(c_bits))) {
       printf(">>>SPECIAL CASE: inf * 0 = nan<<<");
       nan.write(true);
-	  ro.write(getNan(size_exponent, size_mantissa));
+      ro.write(getNan(size_exponent, size_mantissa));
       done_event.notify();
       return;
     }
@@ -178,7 +175,7 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
         isNan(b_bits, size_exponent, size_mantissa) && !isZero(c_bits)) {
       printf(">>>SPECIAL CASE: x * nan = nan<<<");
       nan.write(true);
-		ro.write(getNan(size_exponent, size_mantissa));
+      ro.write(getNan(size_exponent, size_mantissa));
       done_event.notify();
       return;
     }
@@ -199,10 +196,10 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
         printf(">>>SPECIAL CASE: x * inf = inf<<<");
         bc_exponent = exponent_mask;
         bc_mantissa = 0;
-		bcInf = true;
+        bcInf = true;
       } else {
         printf(">>>SPECIAL CASE: x * 0 = 0<<<");
-		bcZero = true;
+        bcZero = true;
       }
 
       // zero.write(true); -> result may not be zero if r1 is not zero
@@ -275,90 +272,91 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
       printf("\n");
 
       // determine sign
-    bc_sign = c_sign ^ b_sign;
+      bc_sign = c_sign ^ b_sign;
 
-    bc_exponent = c_exponent + b_exponent - bias; // TODO: Hier kann Overflow/ Underflow entstehen
-	int64_t bc_exponent_checker = (uint64_t) c_exponent + (uint64_t) b_exponent - bias;
-	printf("%llu", bc_exponent_checker);
+      bc_exponent = c_exponent + b_exponent -
+                    bias; // TODO: Hier kann Overflow/ Underflow entstehen
+      int64_t bc_exponent_checker =
+          (uint64_t)c_exponent + (uint64_t)b_exponent - bias;
+      printf("%llu", bc_exponent_checker);
 
-	// check for overflow
-    if (bc_exponent_checker >= (int64_t)exponent_mask) {
-    	overflow.write(true);
-		inexact.write(true);
-		printf("checker OVERFLOW");
-      if (bc_sign) {
-		bc_exponent = exponent_mask;
-		bc_mantissa = 0;
+      // check for overflow
+      if (bc_exponent_checker >= (int64_t)exponent_mask) {
+        overflow.write(true);
+        inexact.write(true);
+        printf("checker OVERFLOW");
+        if (bc_sign) {
+          bc_exponent = exponent_mask;
+          bc_mantissa = 0;
+        } else {
+          bc_exponent = exponent_mask;
+          bc_mantissa = 0;
+        }
+      } else if (bc_exponent_checker <= 0) {
+        printf("Exponent not within normalized range.\n");
+        underflow.write(true);
+        inexact.write(true);
+        bc_exponent = 0;
+        bc_mantissa = 0;
+        bcZero = true;
       } else {
-		bc_exponent = exponent_mask;
-		bc_mantissa = 0;
+
+        // calculate mantissa
+        bc_mantissa = c_mantissa_explicit *
+                      b_mantissa_explicit; // hier passieren keine
+                                           // Rundungsfehler, da bc_mantissa 64
+                                           // bits hat - max 62 davon benutzt
+
+        // calculate mantissa
+        // uint64_t bc_mantissa = c_mantissa_explicit * b_mantissa_explicit;
+
+        // normalize mantissa
+        /*
+          we have 2 mantissas with size size mantissa (23)
+          we add the leading 1 to them -> size 24
+          -> the result has 48 bits (the first two are the lead)
+          we get them with bc:mantissa >> size mantissa * 2
+          -> 4 cases:
+          00: we want to shift the mantissa to the left until we have 01
+          01: we are done
+          10: we want to shift the mantissa to the right by 1
+          11: we want to shift the mantissa to the right by 1
+        */
+
+        printf("Looking at the Leading bits\n");
+        if ((bc_mantissa >> (size_mantissa * 2)) == 1) {
+          printf("->case 01\n"); // hier geht erst recht nichts verloren da
+                                 // nichts passiert
+        } else if ((bc_mantissa >> (size_mantissa * 2)) == 2) {
+          printf("->case 10\n");
+          if (bc_mantissa << (63) != 0) {
+            inexact.write(true);
+          }
+          bc_mantissa >>= 1;
+          bc_exponent++;
+        } else if ((bc_mantissa >> (size_mantissa * 2)) == 3) {
+          printf("->case 11\n");
+          if (bc_mantissa << (63) != 0) {
+            inexact.write(true);
+          }
+          bc_mantissa >>= 1;
+          bc_exponent++;
+        } else {
+          printf("->case 00\n");
+          while ((bc_mantissa >> (size_mantissa * 2)) == 0) {
+            bc_mantissa <<= 1; // hier gehen keine bits verloren
+            bc_exponent--;
+          }
+        }
+        printf("\n");
+
+        bc_mantissa_normalized =
+            (bc_mantissa << (64 - 2 * size_mantissa)) >>
+            (64 - 2 * size_mantissa); // hier gehen keine bits verloren
+        //      bc_mantissa_normalized = (bc_mantissa >> size_mantissa) &
+        //      mantissa_mask;	//das hier später nicht mehr verwenden: hier
+        //      gehen viele bits verloren
       }
-    } else if (bc_exponent_checker <= 0) {
-      	printf("Exponent not within normalized range.\n");
-      	underflow.write(true);
-		inexact.write(true);
-      	bc_exponent = 0;
-		bc_mantissa = 0;
-		bcZero = true;
-    } else {
-
-      // calculate mantissa
-      bc_mantissa =
-          c_mantissa_explicit *
-          b_mantissa_explicit; // hier passieren keine Rundungsfehler, da
-                               // bc_mantissa 64 bits hat - max 62 davon benutzt
-
-      // calculate mantissa
-      // uint64_t bc_mantissa = c_mantissa_explicit * b_mantissa_explicit;
-
-      // normalize mantissa
-      /*
-        we have 2 mantissas with size size mantissa (23)
-        we add the leading 1 to them -> size 24
-        -> the result has 48 bits (the first two are the lead)
-        we get them with bc:mantissa >> size mantissa * 2
-        -> 4 cases:
-        00: we want to shift the mantissa to the left until we have 01
-        01: we are done
-        10: we want to shift the mantissa to the right by 1
-        11: we want to shift the mantissa to the right by 1
-      */
-
-      printf("Looking at the Leading bits\n");
-      if ((bc_mantissa >> (size_mantissa * 2)) == 1) {
-        printf("->case 01\n"); // hier geht erst recht nichts verloren da nichts
-                               // passiert
-      } else if ((bc_mantissa >> (size_mantissa * 2)) == 2) {
-        printf("->case 10\n");
-        if (bc_mantissa << (63) != 0) {
-          inexact.write(true);
-        }
-        bc_mantissa >>= 1;
-        bc_exponent++;
-      } else if ((bc_mantissa >> (size_mantissa * 2)) == 3) {
-        printf("->case 11\n");
-        if (bc_mantissa << (63) != 0) {
-          inexact.write(true);
-        }
-        bc_mantissa >>= 1;
-        bc_exponent++;
-      } else {
-        printf("->case 00\n");
-        while ((bc_mantissa >> (size_mantissa * 2)) == 0) {
-          bc_mantissa <<= 1; // hier gehen keine bits verloren
-          bc_exponent--;
-        }
-      }
-      printf("\n");
-
-      bc_mantissa_normalized =
-          (bc_mantissa << (64 - 2 * size_mantissa)) >>
-          (64 - 2 * size_mantissa); // hier gehen keine bits verloren
-      //      bc_mantissa_normalized = (bc_mantissa >> size_mantissa) &
-      //      mantissa_mask;	//das hier später nicht mehr verwenden: hier
-      //      gehen viele bits verloren
-
-	}
     } // hier machen wir weiter wenn b oder c = 0
 
     printf("b*c:\n");
@@ -394,21 +392,21 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     uint32_t a_mantissa = (a_bits << (size_exponent + 1));
     a_mantissa >>= (size_exponent + 1);
 
-	uint64_t a_mantissa_explicit = 0;
-	if (a_exponent != 0){
-     	a_mantissa_explicit =
-        (1ULL << (64 - (size_exponent + 1))) | ((uint64_t)a_mantissa << 32);
-	}
+    uint64_t a_mantissa_explicit = 0;
+    if (a_exponent != 0) {
+      a_mantissa_explicit =
+          (1ULL << (64 - (size_exponent + 1))) | ((uint64_t)a_mantissa << 32);
+    }
 
-	uint64_t bc_mantissa_explicit = 0;
+    uint64_t bc_mantissa_explicit = 0;
 
-	if (!bcZero && !bcInf){
-    	bc_mantissa_explicit = // TODO check this part
-        (1ULL << (64 - (size_exponent + 1))) |
-        (bc_mantissa_normalized
-         << (size_exponent +
-             1)); // hier gehen keine bits verloren: max 63 + 1 bits = 64
-	}
+    if (!bcZero && !bcInf) {
+      bc_mantissa_explicit = // TODO check this part
+          (1ULL << (64 - (size_exponent + 1))) |
+          (bc_mantissa_normalized
+           << (size_exponent +
+               1)); // hier gehen keine bits verloren: max 63 + 1 bits = 64
+    }
 
     printf("Reading The Input a\n");
     printf("a:\n");
@@ -459,10 +457,10 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
 
     // bc + nan = nan
     if (isNan(a_bits, size_exponent, size_mantissa)) {
-      	nan.write(true);
-      	ro.write(getNan(size_exponent, size_mantissa));
-		done_event.notify();
-      	return;
+      nan.write(true);
+      ro.write(getNan(size_exponent, size_mantissa));
+      done_event.notify();
+      return;
     }
 
     if ((isPosInf(bc_result, size_exponent, size_mantissa) &&
@@ -490,132 +488,134 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
     uint32_t ro_exponent;
     uint64_t ro_mantissa;
 
-
-	if (isZero(a_bits) && bc_mantissa_explicit == 0){
-		ro_sign = bc_sign;
-		ro_exponent = bc_exponent;
-		ro_mantissa = bc_mantissa;
-	} else {
-
-    printf("\nAlso we have to add the leading 1 to the mantissa from bc\n");
-    printf("mantissa bc part time: %llu\n", bc_mantissa_normalized);
-    printf("mantissa bc with leading 1: %llu\n", bc_mantissa_explicit);
-
-    printf("\n");
-    printf("Calculating the Result:\n");
-
-    // TODO 2.1 make Exponents equal
-
-    if (a_exponent < bc_exponent) { // HIER KÖNNEN DIE ERSTEN RUNDUNGSFEHLER AUFTRETEN!!!
-      if (a_mantissa_explicit << (64 - (bc_exponent - a_exponent)) !=
-          0) { // INEXACT??
-        inexact.write(true);
-      }
-      a_mantissa_explicit >>= (bc_exponent - a_exponent);
-      a_exponent = bc_exponent;
-      ro_exponent = a_exponent;
-    } else if (bc_exponent < a_exponent) {
-      if (bc_mantissa_explicit << (64 - (a_exponent - bc_exponent)) !=0) { // INEXACT??
-        inexact.write(true);
-      }
-      bc_mantissa_explicit >>= (a_exponent - bc_exponent);
-      bc_exponent = a_exponent;
-      ro_exponent = a_exponent;
-    }
-    // TODO 2.2 add mantissa A and BC -> keine Rundungsfehler weil max 62 Bit
-    // benutzt für mantissen und 62 + 62 = max 64 bit
-    if (a_sign == bc_sign) {
-      ro_mantissa = a_mantissa_explicit + bc_mantissa_explicit;
-      ro_sign = a_sign;
+    if (isZero(a_bits) && bc_mantissa_explicit == 0) {
+      ro_sign = bc_sign;
+      ro_exponent = bc_exponent;
+      ro_mantissa = bc_mantissa;
     } else {
-      if (a_mantissa > bc_mantissa_normalized) {
-        ro_mantissa = a_mantissa_explicit - bc_mantissa_explicit;
+
+      printf("\nAlso we have to add the leading 1 to the mantissa from bc\n");
+      printf("mantissa bc part time: %llu\n", bc_mantissa_normalized);
+      printf("mantissa bc with leading 1: %llu\n", bc_mantissa_explicit);
+
+      printf("\n");
+      printf("Calculating the Result:\n");
+
+      // TODO 2.1 make Exponents equal
+
+      if (a_exponent <
+          bc_exponent) { // HIER KÖNNEN DIE ERSTEN RUNDUNGSFEHLER AUFTRETEN!!!
+        if (a_mantissa_explicit << (64 - (bc_exponent - a_exponent)) !=
+            0) { // INEXACT??
+          inexact.write(true);
+        }
+        a_mantissa_explicit >>= (bc_exponent - a_exponent);
+        a_exponent = bc_exponent;
+        ro_exponent = a_exponent;
+      } else if (bc_exponent < a_exponent) {
+        if (bc_mantissa_explicit << (64 - (a_exponent - bc_exponent)) !=
+            0) { // INEXACT??
+          inexact.write(true);
+        }
+        bc_mantissa_explicit >>= (a_exponent - bc_exponent);
+        bc_exponent = a_exponent;
+        ro_exponent = a_exponent;
+      }
+      // TODO 2.2 add mantissa A and BC -> keine Rundungsfehler weil max 62 Bit
+      // benutzt für mantissen und 62 + 62 = max 64 bit
+      if (a_sign == bc_sign) {
+        ro_mantissa = a_mantissa_explicit + bc_mantissa_explicit;
         ro_sign = a_sign;
       } else {
-        ro_mantissa = bc_mantissa_explicit - a_mantissa_explicit;
-        ro_sign = bc_sign;
-      }
-    }
-    // TODO 2.3 normalize result
-    // normalize 64 bit number
-
-    printf("Unnormalized res:\n");
-    printf("sign as dec: %u\n", ro_sign);
-    printf("expo as dec: %u\n", ro_exponent);
-    printf("mant as dec: %llu\n", ro_mantissa);
-
-    printf("\n");
-
-    /*
-        int shiftCounter = 0;
-        while (((ro_mantissa >> 63) & 1) == 0 && ro_mantissa != 0) {
-          ro_mantissa <<= 1;
-          shiftCounter++;
+        if (a_mantissa > bc_mantissa_normalized) {
+          ro_mantissa = a_mantissa_explicit - bc_mantissa_explicit;
+          ro_sign = a_sign;
+        } else {
+          ro_mantissa = bc_mantissa_explicit - a_mantissa_explicit;
+          ro_sign = bc_sign;
         }
-        ro_mantissa <<= 1;
-        ro_exponent -= shiftCounter;
+      }
+      // TODO 2.3 normalize result
+      // normalize 64 bit number
+
+      printf("Unnormalized res:\n");
+      printf("sign as dec: %u\n", ro_sign);
+      printf("expo as dec: %u\n", ro_exponent);
+      printf("mant as dec: %llu\n", ro_mantissa);
+
+      printf("\n");
+
+      /*
+          int shiftCounter = 0;
+          while (((ro_mantissa >> 63) & 1) == 0 && ro_mantissa != 0) {
+            ro_mantissa <<= 1;
+            shiftCounter++;
+          }
+          ro_mantissa <<= 1;
+          ro_exponent -= shiftCounter;
+        */
+
+      // TODO Test this part: its probably causing trouble
+      // normalize mantissa
+      /*
+
+
+        we have 2 mantissas with size size mantissa * 2 (46) -> in the last 46
+        bits we add the leading 1 to them -> size 47
+        -> the result has 49 bits (the first two are the lead)
+        we get them with bc:mantissa >> (size mantissa * 2) + 1
+        -> 4 cases:
+        00: we want to shift the mantissa to the left until we have 01
+        01: we are done
+        10: we want to shift the mantissa to the right by 1
+        11: we want to shift the mantissa to the right by 1
+
       */
 
-    // TODO Test this part: its probably causing trouble
-    // normalize mantissa
-    /*
+      printf("We are normalizing the Mantissa\n");
 
-
-      we have 2 mantissas with size size mantissa * 2 (46) -> in the last 46
-      bits we add the leading 1 to them -> size 47
-      -> the result has 49 bits (the first two are the lead)
-      we get them with bc:mantissa >> (size mantissa * 2) + 1
-      -> 4 cases:
-      00: we want to shift the mantissa to the left until we have 01
-      01: we are done
-      10: we want to shift the mantissa to the right by 1
-      11: we want to shift the mantissa to the right by 1
-
-    */
-
-    printf("We are normalizing the Mantissa\n");
-
-	if (ro_mantissa != 0){
-    printf("Looking at the Leading bits\n");
-    if ((ro_mantissa >> (64 - (size_exponent + 1))) == 1) {
-      printf("->case 01\n");
-    } else if ((ro_mantissa >> (64 - (size_exponent + 1))) == 2) {
-      printf("->case 10\n");
-      if (ro_mantissa << (63) != 0) {
-        inexact.write(true);
+      if (ro_mantissa != 0) {
+        printf("Looking at the Leading bits\n");
+        if ((ro_mantissa >> (64 - (size_exponent + 1))) == 1) {
+          printf("->case 01\n");
+        } else if ((ro_mantissa >> (64 - (size_exponent + 1))) == 2) {
+          printf("->case 10\n");
+          if (ro_mantissa << (63) != 0) {
+            inexact.write(true);
+          }
+          ro_mantissa >>= 1;
+          ro_exponent++;
+        } else if ((ro_mantissa >> (64 - (size_exponent + 1))) == 3) {
+          printf("->case 11\n");
+          if (ro_mantissa << (63) != 0) {
+            inexact.write(true);
+          }
+          ro_mantissa >>= 1;
+          ro_exponent++;
+        } else {
+          printf("->case 00\n");
+          while ((ro_mantissa >> (64 - (size_exponent + 1))) == 0) {
+            ro_mantissa <<= 1;
+            ro_exponent--;
+          }
+        }
+      } else {
+        ro_mantissa = 0;
+        ro_exponent = 0;
+        zero.write(true);
       }
-      ro_mantissa >>= 1;
-      ro_exponent++;
-    } else if ((ro_mantissa >> (64 - (size_exponent + 1))) == 3) {
-      printf("->case 11\n");
-      if (ro_mantissa << (63) != 0) {
-        inexact.write(true);
-      }
-      ro_mantissa >>= 1;
-      ro_exponent++;
-    } else {
-      printf("->case 00\n");
-      while ((ro_mantissa >> (64 - (size_exponent + 1))) == 0) {
-        ro_mantissa <<= 1;
-        ro_exponent--;
-      }
+
+      printf("Normalized Mantissa %lu\n", ro_mantissa);
+      printf("\n");
+      //    uint64_t ro_mantissa_normalized = (ro_mantissa >> 32) &
+      //    mantissa_mask
+      //        (ro_mantissa >> size_mantissa) & mantissa_mask;
+
+      //    if ((ro_mantissa >> (size_mantissa*2)) == 0){
+      //      printf("Error causing part\n\n");
+      //      ro_exponent++;
+      //    }
     }
-	} else {
-		ro_mantissa = 0;
-		ro_exponent = 0;
-		zero.write(true);
-	}
-
-    printf("Normalized Mantissa %lu\n", ro_mantissa);
-    printf("\n");
-    //    uint64_t ro_mantissa_normalized = (ro_mantissa >> 32) & mantissa_mask
-    //        (ro_mantissa >> size_mantissa) & mantissa_mask;
-
-    //    if ((ro_mantissa >> (size_mantissa*2)) == 0){
-    //      printf("Error causing part\n\n");
-    //      ro_exponent++;
-    //    }
-	}
     if ((ro_mantissa << 32) != 0) {
       inexact.write(true);
     }
@@ -684,26 +684,26 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
            "-----------\n");
 
     if (rounded_ro_result == 0) {
-      	zero.write(true);
-    	ro.write(0);
+      zero.write(true);
+      ro.write(0);
     } else if (ro_exponent == 0 && ro_mantissa != 0) {
-      	underflow.write(true);
-		inexact.write(true);
-		ro.write(0);
+      underflow.write(true);
+      inexact.write(true);
+      ro.write(0);
     } else if (ro_exponent == exponent_mask) { // Exponent nur 1
-		overflow.write(true);
-		inexact.write(true);
-		if (ro_sign == 0){
-			ro.write(getPosInf(size_exponent, size_mantissa));
-		} else {
-			ro.write(getNegInf(size_exponent, size_mantissa));
-		}
+      overflow.write(true);
+      inexact.write(true);
+      if (ro_sign == 0) {
+        ro.write(getPosInf(size_exponent, size_mantissa));
+      } else {
+        ro.write(getNegInf(size_exponent, size_mantissa));
+      }
     } else {
-		if (ro_sign == 1) {
-    		sign.write(true);
-		}
-		ro.write(rounded_ro_result);
-	}
+      if (ro_sign == 1) {
+        sign.write(true);
+      }
+      ro.write(rounded_ro_result);
+    }
     done_event.notify();
   }
 };

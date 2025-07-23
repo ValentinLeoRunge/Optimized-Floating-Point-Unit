@@ -82,7 +82,6 @@ SC_MODULE(FPU) {
     fma->r1(r1_sig);
     fma->r2(r2_sig);
     fma->r3(r3_sig);
-    fma->op(op_sig);
     fma->enable(fma_en);
     fma->ro(fma_ro);
     fma->zero(fma_zero);
@@ -94,7 +93,6 @@ SC_MODULE(FPU) {
 
     mul->r1(r1_sig);
     mul->r2(r2_sig);
-    mul->op(op_sig);
     mul->enable(mul_en);
     mul->ro(mul_ro);
     mul->zero(mul_zero);
