@@ -278,7 +278,7 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     if (increment) {
       ro_mantissa_normalized++;
       if (ro_mantissa_normalized > mantissa_mask) {
-        // normalized mantissa overflowed max mantissa
+        printf("Normalized mantissa overflows as result of rounding.\n");
         ro_mantissa_normalized &= mantissa_mask;
         ro_exponent++;
       }

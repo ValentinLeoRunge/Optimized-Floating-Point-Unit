@@ -1,4 +1,11 @@
 // AddSub test cases
 
 // Rounding
-3, 
+8, 0x00800001, 0x01000001 - first check, outputs as expected
+8, 0x00800001, 0x01000000 - check for diff between mode 0 and 1
+8, 0x00800001, 0x013fffff - check mantissa overflow after rounding case
+8, 0x00800005, 0x02000000 - check case 0 rounding to nearest
+8, 0x00800004, 0x02000001 - check case 0 tying to even
+
+
+
