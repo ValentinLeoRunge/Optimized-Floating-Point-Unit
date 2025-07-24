@@ -62,7 +62,17 @@ SC_MODULE(FPU_MINMAX_SUBMODULE)
     }
 
     // DEBUG PRINT
-    printf("Min/Max module has been activated.\n");
+    printf("Min/Max module has been activated: ");
+    bool isMax = (op.read() == "1110");
+
+    if (isMax)
+    {
+      printf("Max.\n");
+    }
+    else
+    {
+      printf("Min. \n");
+    }
 
     // read inputs
     uint32_t a_bits = r1.read();
@@ -102,8 +112,6 @@ SC_MODULE(FPU_MINMAX_SUBMODULE)
     uint32_t bias = (1 << (size_exponent - 1)) - 1;
     uint32_t mantissa_mask = (1 << size_mantissa) - 1;
     uint32_t exponent_mask = (1 << size_exponent) - 1;
-
-    bool isMax = (op.read() == "1110");
 
     // is one number pos and other neg
     bool sign_a = a_bits & SIGN_MASK;
