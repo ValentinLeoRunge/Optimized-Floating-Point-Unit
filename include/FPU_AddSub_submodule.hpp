@@ -2,7 +2,6 @@
 #define FPU_ADDSUB_SUBMODULE_HPP
 
 #include "FPU_Utils.hpp"
-#include "sysc/kernel/sc_kernel_ids.h"
 #include <cstdint>
 #include <cstdio>
 #include <stdint.h>
@@ -145,6 +144,7 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
       return;
     }
 
+    // STEP 1: make mantissas explicit
     // add leading 1 to mantissa, except for subnormals
     uint32_t a_mantissa_explicit =
         (a_exponent == 0) ? a_mantissa : ((1ULL << size_mantissa) | a_mantissa);
@@ -155,12 +155,14 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     bool round_bit = 0;
     uint32_t sticky_bits = 0;
 
-    // equalize exponents and adjust mantissas
+    // STEP 2: equalize exponents, and shift explicit mantissas
+    // only happens when we have at least one normal value
     uint32_t ro_exponent = a_exponent;
     if (a_exponent < b_exponent) {
       uint32_t shift = b_exponent - a_exponent;
       if ((a_mantissa_explicit & ((1U << shift) - 1)) != 0) {
         printf("Uneqal exponents lead to loss in precision through shift.\n");
+        // It is possible that entire subnormals are shifted out here
         inexact.write(true);
       }
       guard_bit = (a_mantissa_explicit & (1U << (shift - 1)));
@@ -174,6 +176,7 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
       uint32_t shift = a_exponent - b_exponent;
       if ((b_mantissa_explicit & ((1U << shift) - 1)) != 0) {
         printf("Uneqal exponents lead to loss in precision through shift.\n");
+        // It is possible that entire subnormals are shifted out here
         inexact.write(true);
       }
       guard_bit = (b_mantissa_explicit & (1U << (shift - 1)));
@@ -185,27 +188,31 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
       ro_exponent = a_exponent;
     }
 
-    // calculate raw mantissa
-    uint32_t ro_mantissa_explicit;
+    // STEP 3: calculate raw mantissa
+    uint32_t ro_mantissa_raw;
     uint32_t ro_sign;
     if (a_sign == b_sign) {
-      ro_mantissa_explicit = a_mantissa_explicit + b_mantissa_explicit;
+      ro_mantissa_raw = a_mantissa_explicit + b_mantissa_explicit;
       ro_sign = a_sign;
     } else {
       if (a_mantissa_explicit >= b_mantissa_explicit) {
-        ro_mantissa_explicit = a_mantissa_explicit - b_mantissa_explicit;
+        ro_mantissa_raw = a_mantissa_explicit - b_mantissa_explicit;
         ro_sign = a_sign;
       } else {
-        ro_mantissa_explicit = b_mantissa_explicit - a_mantissa_explicit;
+        ro_mantissa_raw = b_mantissa_explicit - a_mantissa_explicit;
         ro_sign = b_sign;
       }
     }
 
-    // normalize mantissa and adjust exponent
+    printf("Raw result mantissa: 0x%08X.\n", ro_mantissa_raw);
+
+    // STEP 4: shift raw mantissa and adjust exponent if needed
     int leading_bit_pos = size_mantissa + 1;
-    if (ro_mantissa_explicit & (1ULL << leading_bit_pos)) {
-      // leading 1 two before '.'
-      if (ro_mantissa_explicit & 1) {
+    if (ro_mantissa_raw & (1ULL << leading_bit_pos)) {
+
+      // leading 1 two before '.' (11. or 10.)
+      // two unshifted, normal mantissas
+      if (ro_mantissa_raw & 1) {
         printf("Large explicit ro mantissa lead to loss in precision through "
                "shift.\n");
         inexact.write(true);
@@ -215,28 +222,43 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
         round_bit = guard_bit;
         guard_bit = 1;
       }
-      ro_mantissa_explicit >>= 1;
+      ro_mantissa_raw >>= 1;
       ro_exponent++;
-    } else {
-      while (((ro_mantissa_explicit & (1ULL << (leading_bit_pos - 1))) == 0) &&
-             ro_exponent > 0) {
-        ro_mantissa_explicit <<= 1;
-        ro_exponent--;
-      }
     }
+    // else {
 
-    // extract normalized mantissa (without leading 1)
-    uint32_t ro_mantissa_normalized = ro_mantissa_explicit & mantissa_mask;
+    // leading 1 one before '.' (01.)
+    // unshifted normal and shifted normal or unshifted subnormal
+    // leading 1 after '.' (00.)
+    // two unshifted subnormals
+    // either way nothing to be done to get ro_mantissa_raw in explicit format
+
+    // if (ro_exponent > 0) {
+    // only shift for non subnormal exclusive calculations
+    // ro_mantissa
+    // }
+    // while (((ro_mantissa_raw & (1ULL << (leading_bit_pos - 1))) == 0) &&
+    // ro_exponent > 0) {
+    // ro_mantissa_raw <<= 1;
+    // ro_exponent--;
+    // }
+    // }
+
+    // STEP 5: extract normalized mantissa
+    uint32_t ro_mantissa_normalized = ro_mantissa_raw & mantissa_mask;
+
+    printf("Normalized result mantissa: 0x%08X.\n", ro_mantissa_normalized);
 
     // zero check
-    if ((ro_mantissa_normalized == 0) && (ro_exponent == 0)) {
-      zero.write(true);
-      ro.write(0);
-      done_event.notify();
-      return;
-    }
+    // if ((ro_mantissa_normalized == 0) && (ro_exponent == 0)) {
+    // printf("Result before rounding is zero.\n");
+    // zero.write(true);
+    // ro.write(0);
+    // done_event.notify();
+    // return;
+    // }
 
-    // round
+    // round, will never apply to subnormal + subnormal calculations
     bool lsb = (ro_mantissa_normalized & 1) != 0;
     bool increment = false;
 
@@ -293,7 +315,7 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     }
 
     // check for overflow
-    if (ro_exponent >= (int32_t)exponent_mask) {
+    if (ro_exponent >= exponent_mask) {
       overflow.write(true);
       inexact.write(true);
       if (ro_sign) {
@@ -306,8 +328,17 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     }
 
     // check for underflows/subnormals
-    if (ro_exponent <= 0) {
+    if (ro_exponent == 0) {
+      if (ro_mantissa_raw == 0) {
+        zero.write(true);
+        ro.write(0);
+        done_event.notify();
+        return;
+      }
       printf("Exponent not within normalized range.\n");
+      int32_t shift = 1 - ro_exponent;
+      if (shift > 32) {
+      }
       underflow.write(true);
       inexact.write(true);
       ro.write(0);
@@ -327,7 +358,7 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     printf("Result calculation in AddSub submodule:\n");
     printf("> Input a: 0x%08X, Input b: 0x%08X\n", a, b);
     printf("> Sign: %u, Exponent: %u, Mantissa: 0x%08X\n", ro_sign, ro_exponent,
-           ro_mantissa_explicit);
+           ro_mantissa_normalized);
     printf("> Result as bit pattern: 0x%08X\n", ro_result);
 
     done_event.notify();
