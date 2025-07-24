@@ -62,7 +62,7 @@ SC_MODULE(FPU_MINMAX_SUBMODULE)
     }
 
     // DEBUG PRINT
-    printf("Min/Max module has been activated: ");
+    printf("MinMax module has been activated: ");
     bool isMax = (op.read() == "1110");
 
     if (isMax)
