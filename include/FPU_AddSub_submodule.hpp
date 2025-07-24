@@ -142,6 +142,10 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     uint32_t b_mantissa_explicit =
         (b_exponent == 0) ? b_mantissa : ((1ULL << size_mantissa) | b_mantissa);
 
+    bool guard_bit = 0;
+    bool round_bit = 0;
+    uint32_t sticky_bits = 0;
+
     // equalize exponents and adjust mantissas
     uint32_t ro_exponent = a_exponent;
     if (a_exponent < b_exponent) {
@@ -150,7 +154,11 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
         printf("Uneqal exponents lead to loss in precision through shift.\n");
         inexact.write(true);
       }
-      // TODO: What if all relevant bits are shifted out?
+      guard_bit = (a_mantissa_explicit & (1U << (shift - 1)));
+      round_bit =
+          (shift >= 2) ? (a_mantissa_explicit & (1U << (shift - 2))) : 0;
+      sticky_bits =
+          (shift >= 3) ? (a_mantissa_explicit & ((1U << (shift - 2)) - 1)) : 0;
       a_mantissa_explicit >>= shift;
       ro_exponent = b_exponent;
     } else if (b_exponent < a_exponent) {
@@ -159,6 +167,11 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
         printf("Uneqal exponents lead to loss in precision through shift.\n");
         inexact.write(true);
       }
+      guard_bit = (b_mantissa_explicit & (1U << (shift - 1)));
+      round_bit =
+          (shift >= 2) ? (b_mantissa_explicit & (1U << (shift - 2))) : 0;
+      sticky_bits =
+          (shift >= 3) ? (b_mantissa_explicit & ((1U << (shift - 2)) - 1)) : 0;
       b_mantissa_explicit >>= shift;
       ro_exponent = a_exponent;
     }
@@ -179,15 +192,15 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
       }
     }
 
-    bool round_bit = 0;
-
     // normalize mantissa and adjust exponent
     int leading_bit_pos = size_mantissa + 1;
     if (ro_mantissa_explicit & (1ULL << leading_bit_pos)) {
       // leading 1 two before '.'
       if (ro_mantissa_explicit & 1) {
+        printf("Large explicit ro mantissa lead to loss in precision through "
+               "shift.\n");
         inexact.write(true);
-        round_bit = 1;
+        guard_bit = 1;
       }
       ro_mantissa_explicit >>= 1;
       ro_exponent++;
@@ -283,9 +296,10 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     }
 
     // compose result
-    uint32_t ro_result = (ro_sign << 31) |
-                         ((ro_exponent & exponent_mask) << size_mantissa) |
-                         (ro_mantissa_normalized & mantissa_mask);
+    uint32_t ro_result =
+        (ro_sign << 31) |
+        ((ro_exponent & exponent_mask) << (31 - size_exponent)) |
+        (ro_mantissa_normalized & mantissa_mask);
     sign.write(ro_sign);
     ro.write(ro_result);
 

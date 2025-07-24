@@ -230,9 +230,10 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
     }
 
     // compose result
-    uint32_t ro_result = (ro_sign << 31) |
-                         ((ro_exponent & exponent_mask) << size_mantissa) |
-                         (ro_mantissa_normalized & mantissa_mask);
+    uint32_t ro_result =
+        (ro_sign << 31) |
+        ((ro_exponent & exponent_mask) << (31 - size_exponent)) |
+        (ro_mantissa_normalized & mantissa_mask);
     sign.write(ro_sign);
     ro.write(ro_result);
 
