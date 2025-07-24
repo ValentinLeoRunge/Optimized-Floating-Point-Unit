@@ -12,7 +12,8 @@ const sc_time CLOCK_PERIOD(1, SC_NS);
 Result run_simulation(uint32_t cycles, const char *tracefile,
                       uint8_t sizeExponent, uint8_t sizeMantissa,
                       uint8_t roundMode, uint32_t numRequests,
-                      struct Request *requests) {
+                      struct Request *requests)
+{
 
   // set up result struct
   Result result{};
@@ -44,11 +45,34 @@ Result run_simulation(uint32_t cycles, const char *tracefile,
   fpu.inexact(inexact_sig);
   fpu.nan(nan_sig);
 
+  // tracefile: is tracefile needed?
+  sc_trace_file *tf = nullptr;
+
+  if (tracefile != nullptr && strlen(tracefile) > 0)
+  {
+    tf = sc_create_vcd_trace_file(tracefile);
+
+    sc_trace(tf, clk, "clk");
+    sc_trace(tf, r1_sig, "r1");
+    sc_trace(tf, r2_sig, "r2");
+    sc_trace(tf, r3_sig, "r3");
+    sc_trace(tf, op_sig, "op");
+
+    sc_trace(tf, ro_sig, "ro");
+    sc_trace(tf, zero_sig, "zero");
+    sc_trace(tf, sign_sig, "sign");
+    sc_trace(tf, overflow_sig, "overflow");
+    sc_trace(tf, underflow_sig, "underflow");
+    sc_trace(tf, inexact_sig, "inexact");
+    sc_trace(tf, nan_sig, "NaN");
+  }
+
   // determine amount simulation length
   uint32_t max_iterations = std::min(cycles, numRequests);
 
   // iteratively set input signals and read output signals
-  for (uint32_t i = 0; i < max_iterations; i++) {
+  for (uint32_t i = 0; i < max_iterations; i++)
+  {
 
     r1_sig.write(requests[i].r1);
     r2_sig.write(requests[i].r2);
@@ -95,6 +119,11 @@ Result run_simulation(uint32_t cycles, const char *tracefile,
     printf("Result as bit pattern: 0x%08X\n", ro_sig.read());
     printf("Result as float: %f\n", ro_result_float);
     printf(">--------------------------------------------\n");
+  }
+
+  if (tf != nullptr)
+  {
+    sc_close_vcd_trace_file(tf);
   }
 
   return result;
