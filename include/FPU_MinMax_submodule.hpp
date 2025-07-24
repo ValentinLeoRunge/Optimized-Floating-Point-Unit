@@ -15,7 +15,8 @@ using fpu_utils::isNan;
 using fpu_utils::isZero;
 using fpu_utils::SIGN_MASK;
 
-SC_MODULE(FPU_MINMAX_SUBMODULE) {
+SC_MODULE(FPU_MINMAX_SUBMODULE)
+{
 
   // inputs
   sc_in<bool> enable;
@@ -36,14 +37,17 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
   FPU_MINMAX_SUBMODULE(sc_module_name name, uint8_t size_exponent,
                        uint8_t size_mantissa)
       : sc_module(name), size_exponent(size_exponent),
-        size_mantissa(size_mantissa) {
+        size_mantissa(size_mantissa)
+  {
     SC_METHOD(update);
     sensitive << enable << r1 << r2;
     dont_initialize();
   }
 
-  void update() {
-    if (!enable.read()) {
+  void update()
+  {
+    if (!enable.read())
+    {
       return;
     }
 
@@ -51,9 +55,12 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
     printf("MinMax module has been activated: ");
     bool isMax = (op.read() == "1110");
 
-    if (isMax) {
+    if (isMax)
+    {
       printf("Max.\n");
-    } else {
+    }
+    else
+    {
       printf("Min. \n");
     }
 
@@ -74,16 +81,21 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
     // if one operand is nan return other operand
     // if both operands are nan, return nan but signal nan flag
     //
-    if (a_nan && b_nan) {
-      printf("Special case comparison nan with nan in MinMax submodule.\n");
+    if (a_nan && b_nan)
+    {
+      printf("Special case: comparison NaN with NaN in MinMax submodule.\n");
       ro.write(getNan(size_exponent, size_mantissa));
       nan.write(true);
       done_event.notify();
       return;
-    } else if (a_nan || b_nan) {
-      printf("Special case comparison nan in MinMax submodule.\n");
+    }
+    else if (a_nan || b_nan)
+    {
+      printf("Special case: comparison NaN in MinMax submodule.\n");
       uint32_t return_bits = (a_nan) ? b_bits : a_bits;
-      if (isZero(return_bits)) {
+      if (isZero(return_bits))
+      {
+        printf("Special case: non NaN number is zero.\n");
         zero.write(true);
       }
       ro.write(return_bits);
@@ -98,63 +110,127 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
     // is one number pos and other neg
     bool sign_a = a_bits & SIGN_MASK;
     bool sign_b = b_bits & SIGN_MASK;
+    printf("Sign bits are being compared.\n");
+    if (sign_a != sign_b)
+    {
 
-    if (sign_a != sign_b) {
-      if (sign_a) {
-        if (isMax) {
+      if (sign_a)
+      {
+        if (isMax)
+        {
+          if (isZero(b_bits))
+          {
+            printf("Special case: zero");
+            zero.write(true);
+          }
           ro.write(b_bits);
-        } else {
+        }
+        else
+        {
+          if (isZero(a_bits))
+          {
+            printf("Special case: negative zero");
+            zero.write(true);
+          }
           ro.write(a_bits);
           sign.write(true);
         }
-      } else {
+      }
+      else
+      {
 
-        if (isMax) {
+        if (isMax)
+        {
+          if (isZero(a_bits))
+          {
+            printf("Special case: zero");
+            zero.write(true);
+          }
           ro.write(a_bits);
-        } else {
+        }
+        else
+        {
+          if (isZero(b_bits))
+          {
+            printf("Special case: negative zero");
+            zero.write(true);
+          }
           ro.write(b_bits);
           sign.write(true);
         }
       }
-    } else {
+    }
+    else
+    {
+      printf("Exponent bits are being compared.\n");
       // next compare exponents
       // extract exponents
       uint32_t a_exponent = (a_bits >> (31 - size_exponent)) & exponent_mask;
       uint32_t b_exponent = (b_bits >> (31 - size_exponent)) & exponent_mask;
 
-      if (a_exponent != b_exponent) {
-        if (sign_a) {
-          if (isMax) {
-            ro.write((a_exponent < b_exponent) ? a_exponent : b_exponent);
-          } else {
+      if (a_exponent != b_exponent)
+      {
+        if (sign_a)
+        {
+          if (isMax)
+          {
             ro.write((a_exponent < b_exponent) ? a_exponent : b_exponent);
           }
-        } else {
-          if (isMax) {
+          else
+          {
+            ro.write((a_exponent < b_exponent) ? a_exponent : b_exponent);
+          }
+        }
+        else
+        {
+          if (isMax)
+          {
             ro.write((a_exponent > b_exponent) ? a_exponent : b_exponent);
-          } else {
+          }
+          else
+          {
             ro.write((a_exponent > b_exponent) ? a_exponent : b_exponent);
           }
         }
-      } else { // mantissenvergleich
+      }
+      else
+      { // mantissenvergleich
+        printf("Mantissa bits are being compared.\n");
         uint32_t a_mantissa = a_bits & mantissa_mask;
         uint32_t b_mantissa = b_bits & mantissa_mask;
 
-        if (a_mantissa != b_mantissa) {
-          if (sign_a) {
-            if (isMax) {
+        if (a_mantissa != b_mantissa)
+        {
+          if (sign_a)
+          {
+            if (isMax)
+            {
               ro.write((a_mantissa < b_mantissa) ? a_mantissa : b_mantissa);
-            } else {
+            }
+            else
+            {
               ro.write((a_mantissa > b_mantissa) ? a_mantissa : b_mantissa);
             }
-          } else {
-            if (isMax) {
+          }
+          else
+          {
+            if (isMax)
+            {
               ro.write((a_mantissa > b_mantissa) ? a_mantissa : b_mantissa);
-            } else {
+            }
+            else
+            {
               ro.write((a_mantissa < b_mantissa) ? a_mantissa : b_mantissa);
             }
           }
-        } else { // both numbers equal
+        }
+        else
+        { // both numbers equal
+          printf("Special case both numbers are equal.\n");
+          if (isZero(a_bits))
+          {
+            printf("Special case: both numbers are zero. \n");
+          }
           ro.write(a_bits);
         }
       }
