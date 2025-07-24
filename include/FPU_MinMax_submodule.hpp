@@ -86,6 +86,7 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
       if (isZero(return_bits)) {
         zero.write(true);
       }
+      ro.write(return_bits);
       done_event.notify();
       return;
     }
