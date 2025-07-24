@@ -15,8 +15,7 @@ using fpu_utils::isNan;
 using fpu_utils::isZero;
 using fpu_utils::SIGN_MASK;
 
-SC_MODULE(FPU_MINMAX_SUBMODULE)
-{
+SC_MODULE(FPU_MINMAX_SUBMODULE) {
 
   // inputs
   sc_in<bool> enable;
@@ -32,32 +31,19 @@ SC_MODULE(FPU_MINMAX_SUBMODULE)
 
   sc_event done_event;
 
-  // Helper function to determine whether a number equals the representation of
-  // NaN
-  // bool nan_helper(uint32_t n) {
-  // IEEE representation of NaN: sign egal, exponent all 1s, mantissa non zero
-  //  uint32_t exponent_mask = ((1u << size_exponent) - 1) << size_mantissa;
-  //  uint32_t mantissa_mask = (1u << size_mantissa) - 1;
-
-  //  return ((n & exponent_mask) == exponent_mask) && (n & mantissa_mask);
-  //}
-
   SC_HAS_PROCESS(FPU_MINMAX_SUBMODULE);
 
   FPU_MINMAX_SUBMODULE(sc_module_name name, uint8_t size_exponent,
                        uint8_t size_mantissa)
       : sc_module(name), size_exponent(size_exponent),
-        size_mantissa(size_mantissa)
-  {
+        size_mantissa(size_mantissa) {
     SC_METHOD(update);
     sensitive << enable << r1 << r2;
     dont_initialize();
   }
 
-  void update()
-  {
-    if (!enable.read())
-    {
+  void update() {
+    if (!enable.read()) {
       return;
     }
 
@@ -65,12 +51,9 @@ SC_MODULE(FPU_MINMAX_SUBMODULE)
     printf("MinMax module has been activated: ");
     bool isMax = (op.read() == "1110");
 
-    if (isMax)
-    {
+    if (isMax) {
       printf("Max.\n");
-    }
-    else
-    {
+    } else {
       printf("Min. \n");
     }
 
@@ -91,18 +74,16 @@ SC_MODULE(FPU_MINMAX_SUBMODULE)
     // if one operand is nan return other operand
     // if both operands are nan, return nan but signal nan flag
     //
-    if (a_nan && b_nan)
-    {
+    if (a_nan && b_nan) {
+      printf("Special case comparison nan with nan in MinMax submodule.\n");
       ro.write(getNan(size_exponent, size_mantissa));
       nan.write(true);
       done_event.notify();
       return;
-    }
-    else if (a_nan || b_nan)
-    {
+    } else if (a_nan || b_nan) {
+      printf("Special case comparison nan in MinMax submodule.\n");
       uint32_t return_bits = (a_nan) ? b_bits : a_bits;
-      if (isZero(return_bits))
-      {
+      if (isZero(return_bits)) {
         zero.write(true);
       }
       done_event.notify();
@@ -117,98 +98,62 @@ SC_MODULE(FPU_MINMAX_SUBMODULE)
     bool sign_a = a_bits & SIGN_MASK;
     bool sign_b = b_bits & SIGN_MASK;
 
-    if (sign_a != sign_b)
-    {
-      if (sign_a)
-      {
-        if (isMax)
-        {
+    if (sign_a != sign_b) {
+      if (sign_a) {
+        if (isMax) {
           ro.write(b_bits);
-        }
-        else
-        {
+        } else {
           ro.write(a_bits);
           sign.write(true);
         }
-      }
-      else
-      {
+      } else {
 
-        if (isMax)
-        {
+        if (isMax) {
           ro.write(a_bits);
-        }
-        else
-        {
+        } else {
           ro.write(b_bits);
           sign.write(true);
         }
       }
-    }
-    else
-    {
+    } else {
       // next compare exponents
       // extract exponents
       uint32_t a_exponent = (a_bits >> (31 - size_exponent)) & exponent_mask;
       uint32_t b_exponent = (b_bits >> (31 - size_exponent)) & exponent_mask;
 
-      if (a_exponent != b_exponent)
-      {
-        if (sign_a)
-        {
-          if (isMax)
-          {
+      if (a_exponent != b_exponent) {
+        if (sign_a) {
+          if (isMax) {
+            ro.write((a_exponent < b_exponent) ? a_exponent : b_exponent);
+          } else {
             ro.write((a_exponent < b_exponent) ? a_exponent : b_exponent);
           }
-          else
-          {
-            ro.write((a_exponent < b_exponent) ? a_exponent : b_exponent);
-          }
-        }
-        else
-        {
-          if (isMax)
-          {
+        } else {
+          if (isMax) {
             ro.write((a_exponent > b_exponent) ? a_exponent : b_exponent);
-          }
-          else
-          {
+          } else {
             ro.write((a_exponent > b_exponent) ? a_exponent : b_exponent);
           }
         }
-      }
-      else
-      { // mantissenvergleich
+      } else { // mantissenvergleich
         uint32_t a_mantissa = a_bits & mantissa_mask;
         uint32_t b_mantissa = b_bits & mantissa_mask;
 
-        if (a_mantissa != b_mantissa)
-        {
-          if (sign_a)
-          {
-            if (isMax)
-            {
+        if (a_mantissa != b_mantissa) {
+          if (sign_a) {
+            if (isMax) {
               ro.write((a_mantissa < b_mantissa) ? a_mantissa : b_mantissa);
-            }
-            else
-            {
+            } else {
               ro.write((a_mantissa > b_mantissa) ? a_mantissa : b_mantissa);
             }
-          }
-          else
-          {
-            if (isMax)
-            {
+          } else {
+            if (isMax) {
               ro.write((a_mantissa > b_mantissa) ? a_mantissa : b_mantissa);
-            }
-            else
-            {
+            } else {
               ro.write((a_mantissa < b_mantissa) ? a_mantissa : b_mantissa);
             }
           }
-        }
-        else
-        { // both numbers equal
+        } else { // both numbers equal
           ro.write(a_bits);
         }
       }

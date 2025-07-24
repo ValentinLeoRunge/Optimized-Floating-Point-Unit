@@ -14,8 +14,7 @@
 using namespace sc_core;
 using namespace sc_dt;
 
-SC_MODULE(FPU)
-{
+SC_MODULE(FPU) {
   // inputs
   sc_in<bool> clk;
   sc_in<uint32_t> r1, r2, r3;
@@ -56,8 +55,7 @@ SC_MODULE(FPU)
   FPU(sc_module_name name, uint8_t sizeExponent, uint8_t sizeMantissa,
       uint8_t roundMode)
       : sc_module(name), sizeExponent(sizeExponent), sizeMantissa(sizeMantissa),
-        roundMode(roundMode)
-  {
+        roundMode(roundMode) {
 
     // instantiate submodules
     addSub = new FPU_ADDSUB_SUBMODULE("addSub", sizeExponent, sizeMantissa,
@@ -120,8 +118,7 @@ SC_MODULE(FPU)
     sensitive << clk.pos();
   }
 
-  void route_inputs()
-  {
+  void route_inputs() {
 
     // DEBUG PRINT
     printf("FPU is routing inputs.\n");
@@ -132,8 +129,7 @@ SC_MODULE(FPU)
     op_sig.write(op.read());
   }
 
-  void set_enables()
-  {
+  void set_enables() {
 
     // DEBUG PRINT
     printf("FPU is setting enabling signals.\n");
@@ -147,10 +143,8 @@ SC_MODULE(FPU)
     fma_en.write(opcode == "1111");
   }
 
-  void select_outputs()
-  {
-    while (true)
-    {
+  void select_outputs() {
+    while (true) {
       wait();
       wait(SC_ZERO_TIME);
       printf("FPU is selecting outputs.\n");
@@ -158,8 +152,7 @@ SC_MODULE(FPU)
       sc_bv<4> opcode = op.read();
       // 8: add, 9: sub, 10: mul, 13: min, 14: max, 15: fma
 
-      if ((opcode == "1000") | (opcode == "1001"))
-      {
+      if ((opcode == "1000") | (opcode == "1001")) {
         printf("FPU selected the addsub module.\n");
         ro.write(addsub_ro.read());
         zero.write(addsub_zero.read());
@@ -168,9 +161,7 @@ SC_MODULE(FPU)
         underflow.write(addsub_underflow.read());
         inexact.write(addsub_inexact.read());
         nan.write(addsub_nan.read());
-      }
-      else if (opcode == "1010")
-      {
+      } else if (opcode == "1010") {
         printf("FPU selected the mul module.\n");
         ro.write(mul_ro.read());
         zero.write(mul_zero.read());
@@ -179,9 +170,7 @@ SC_MODULE(FPU)
         underflow.write(mul_underflow.read());
         inexact.write(mul_inexact.read());
         nan.write(mul_nan.read());
-      }
-      else if ((opcode == "1101") | (opcode == "1110"))
-      {
+      } else if ((opcode == "1101") | (opcode == "1110")) {
         printf("FPU selected the minmax module.\n");
         ro.write(minmax_ro.read());
         zero.write(minmax_zero.read());
@@ -190,9 +179,7 @@ SC_MODULE(FPU)
         underflow.write(false);
         inexact.write(false);
         nan.write(minmax_nan.read());
-      }
-      else if (opcode == "1111")
-      {
+      } else if (opcode == "1111") {
         printf("FPU selected the fma module.\n");
         ro.write(fma_ro.read());
         zero.write(fma_zero.read());
@@ -205,12 +192,10 @@ SC_MODULE(FPU)
     }
   }
 
-  void update()
-  {
+  void update() {
 
     // FPU update thread sets inputs and enable signals for submodules
-    while (true)
-    {
+    while (true) {
       wait();
       route_inputs();
       set_enables();
@@ -218,13 +203,11 @@ SC_MODULE(FPU)
   }
 
   // Wrapper functions to comply with assignment demands
-  uint32_t getPositiveInf()
-  {
+  uint32_t getPositiveInf() {
     return fpu_utils::getPosInf(sizeExponent, sizeMantissa);
   }
 
-  uint32_t getNegativeInf()
-  {
+  uint32_t getNegativeInf() {
     return fpu_utils::getNegInf(sizeExponent, sizeMantissa);
   }
 
