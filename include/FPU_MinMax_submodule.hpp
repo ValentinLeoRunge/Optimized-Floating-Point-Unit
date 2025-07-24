@@ -10,12 +10,13 @@
 using namespace sc_core;
 using namespace sc_dt;
 
-using fpu_utils::FLOAT_SIGN_MASK;
+using fpu_utils::getNan;
 using fpu_utils::isNan;
 using fpu_utils::isZero;
-using fpu_utils::mapping_helper;
+using fpu_utils::SIGN_MASK;
 
-SC_MODULE(FPU_MINMAX_SUBMODULE) {
+SC_MODULE(FPU_MINMAX_SUBMODULE)
+{
 
   // inputs
   sc_in<bool> enable;
@@ -24,7 +25,7 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
 
   // outputs
   sc_out<uint32_t> ro;
-  sc_out<bool> zero, sign, overflow, underflow, inexact, nan;
+  sc_out<bool> zero, sign, nan;
 
   // IEEE 754 format paramters
   uint8_t size_exponent, size_mantissa;
@@ -46,14 +47,17 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
   FPU_MINMAX_SUBMODULE(sc_module_name name, uint8_t size_exponent,
                        uint8_t size_mantissa)
       : sc_module(name), size_exponent(size_exponent),
-        size_mantissa(size_mantissa) {
+        size_mantissa(size_mantissa)
+  {
     SC_METHOD(update);
     sensitive << enable << r1 << r2;
     dont_initialize();
   }
 
-  void update() {
-    if (!enable.read()) {
+  void update()
+  {
+    if (!enable.read())
+    {
       return;
     }
 
@@ -68,98 +72,140 @@ SC_MODULE(FPU_MINMAX_SUBMODULE) {
     bool a_nan = isNan(a_bits, size_exponent, size_mantissa);
     bool b_nan = isNan(b_bits, size_exponent, size_mantissa);
 
-    // nan handling
-    if (a_nan && b_nan) {
-      ro.write(a_bits);
-      nan.write(1);
+    // set defaults for flags
 
-      overflow.write(0);
-      underflow.write(0);
-      inexact.write(0);
-      zero.write(0);
-      sign.write(0);
+    zero.write(false);
+    sign.write(false);
+    nan.write(false);
+
+    // if one operand is nan return other operand
+    // if both operands are nan, return nan but signal nan flag
+    //
+    if (a_nan && b_nan)
+    {
+      ro.write(getNan(size_exponent, size_mantissa));
+      nan.write(true);
       done_event.notify();
       return;
-    } else if (a_nan) {
-
-      nan.write(1);
-
-      overflow.write(0);
-      underflow.write(0);
-      inexact.write(0);
-
-      zero.write(isZero(b_bits));
-
-      if (b_bits & FLOAT_SIGN_MASK) {
-        sign.write(1);
-      } else
-        sign.write(0);
-
-      ro.write(b_bits);
-      done_event.notify();
-      return;
-    } else if (b_nan) {
-
-      nan.write(1);
-
-      overflow.write(0);
-      underflow.write(0);
-      inexact.write(0);
-
-      zero.write(isZero(a_bits));
-
-      if (a_bits & FLOAT_SIGN_MASK) {
-        sign.write(1);
-      } else
-        sign.write(0);
-
-      ro.write(a_bits);
+    }
+    else if (a_nan || b_nan)
+    {
+      uint32_t return_bits = (a_nan) ? b_bits : a_bits;
+      if (isZero(return_bits))
+      {
+        zero.write(true);
+      }
       done_event.notify();
       return;
     }
 
-    // map to comparable keys
-    uint32_t a = mapping_helper(a_bits);
-    uint32_t b = mapping_helper(b_bits);
+    uint32_t bias = (1 << (size_exponent - 1)) - 1;
+    uint32_t mantissa_mask = (1 << size_mantissa) - 1;
+    uint32_t exponent_mask = (1 << size_exponent) - 1;
 
-    uint32_t res;
-    // which op?
-    if (op.read().to_uint() == 13) {
-      printf("Operation: Min\n");
-      res = (a <= b) ? a_bits : b_bits;
-    } else if (op.read().to_uint() == 14) {
-      printf("Operation: Max\n");
-      res = (a >= b) ? a_bits : b_bits;
-    } // write result in ro
+    bool isMax = (op.read() == "1110");
 
-    // set flags
-    zero.write(isZero(res));
+    // is one number pos and other neg
+    bool sign_a = a_bits & SIGN_MASK;
+    bool sign_b = b_bits & SIGN_MASK;
 
-    if (res & FLOAT_SIGN_MASK) {
-      sign.write(1);
-    } else
-      sign.write(0);
+    if (sign_a != sign_b)
+    {
+      if (sign_a)
+      {
+        if (isMax)
+        {
+          ro.write(b_bits);
+        }
+        else
+        {
+          ro.write(a_bits);
+          sign.write(true);
+        }
+      }
+      else
+      {
 
-    overflow.write(0);
-    underflow.write(0);
-    inexact.write(0);
-    nan.write(0);
+        if (isMax)
+        {
+          ro.write(a_bits);
+        }
+        else
+        {
+          ro.write(b_bits);
+          sign.write(true);
+        }
+      }
+    }
+    else
+    {
+      // next compare exponents
+      // extract exponents
+      uint32_t a_exponent = (a_bits >> (31 - size_exponent)) & exponent_mask;
+      uint32_t b_exponent = (b_bits >> (31 - size_exponent)) & exponent_mask;
 
-    uint32_t res_sign = (res >> (size_exponent + size_mantissa)) & 1;
-    uint32_t res_exp = (res >> size_mantissa) & ((1u << size_exponent) - 1);
-    uint32_t res_mantissa = res & ((1u << size_mantissa) - 1);
+      if (a_exponent != b_exponent)
+      {
+        if (sign_a)
+        {
+          if (isMax)
+          {
+            ro.write((a_exponent < b_exponent) ? a_exponent : b_exponent);
+          }
+          else
+          {
+            ro.write((a_exponent < b_exponent) ? a_exponent : b_exponent);
+          }
+        }
+        else
+        {
+          if (isMax)
+          {
+            ro.write((a_exponent > b_exponent) ? a_exponent : b_exponent);
+          }
+          else
+          {
+            ro.write((a_exponent > b_exponent) ? a_exponent : b_exponent);
+          }
+        }
+      }
+      else
+      { // mantissenvergleich
+        uint32_t a_mantissa = a_bits & mantissa_mask;
+        uint32_t b_mantissa = b_bits & mantissa_mask;
 
-    printf(">------------------------------\nResult calculation in Min/Max "
-           "submodule:\n");
-    printf("Sign: %u, Exponent: %u, Mantissa: %u\n", res_sign, res_exp,
-           res_mantissa);
-    printf("Result as bit pattern (uint32_t): %u\n", res);
-    // printf("Result as float: %f\n", ro_result_float);
-    printf(">------------------------------\n");
-
+        if (a_mantissa != b_mantissa)
+        {
+          if (sign_a)
+          {
+            if (isMax)
+            {
+              ro.write((a_mantissa < b_mantissa) ? a_mantissa : b_mantissa);
+            }
+            else
+            {
+              ro.write((a_mantissa > b_mantissa) ? a_mantissa : b_mantissa);
+            }
+          }
+          else
+          {
+            if (isMax)
+            {
+              ro.write((a_mantissa > b_mantissa) ? a_mantissa : b_mantissa);
+            }
+            else
+            {
+              ro.write((a_mantissa < b_mantissa) ? a_mantissa : b_mantissa);
+            }
+          }
+        }
+        else
+        { // both numbers equal
+          ro.write(a_bits);
+        }
+      }
+    }
     done_event.notify();
-
-    ro.write(res);
   }
 };
 
