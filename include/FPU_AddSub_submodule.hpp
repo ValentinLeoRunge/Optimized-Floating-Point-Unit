@@ -19,6 +19,7 @@ using fpu_utils::isNan;
 using fpu_utils::isNegInf;
 using fpu_utils::isPosInf;
 using fpu_utils::isZero;
+using fpu_utils::SIGN_MASK;
 
 SC_MODULE(FPU_ADDSUB_SUBMODULE) {
 
@@ -53,7 +54,16 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     }
 
     // DEBUG PRINT
-    printf("AddSub module has been activated.\n");
+    printf("AddSub module has been activated: ");
+
+    sc_bv<4> opcode = op.read();
+    // 8: add, 9: sub
+
+    if (opcode == "1000") {
+      printf("Addition.\n");
+    } else {
+      printf("Subtraction.\n");
+    }
 
     uint32_t a = r1.read();
     uint32_t b = r2.read();
@@ -71,15 +81,13 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     uint32_t exponent_mask = (1 << size_exponent) - 1;
 
     // extract components
-    uint32_t a_sign = (a >> 31) & 1;
-    uint32_t b_sign = (b >> 31) & 1;
+    bool a_sign = a & SIGN_MASK;
+    bool b_sign = b & SIGN_MASK;
+
     uint32_t a_exponent = (a >> (31 - size_exponent)) & exponent_mask;
     uint32_t b_exponent = (b >> (31 - size_exponent)) & exponent_mask;
     uint32_t a_mantissa = a & mantissa_mask;
     uint32_t b_mantissa = b & mantissa_mask;
-
-    sc_bv<4> opcode = op.read();
-    // 8: add, 9: sub
 
     // change sign of second operand for subtraction
     if (opcode == "1001") {
