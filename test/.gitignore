@@ -1,4 +1,5 @@
 *
 !inputs.csv
 !.gitignore
-!valentin_test_cases.txt
+!fma_test_cases.txt
+!addsub_test_cases.txt

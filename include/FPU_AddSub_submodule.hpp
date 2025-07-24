@@ -2,6 +2,7 @@
 #define FPU_ADDSUB_SUBMODULE_HPP
 
 #include "FPU_Utils.hpp"
+#include "sysc/kernel/sc_kernel_ids.h"
 #include <cstdint>
 #include <cstdio>
 #include <stdint.h>
@@ -200,6 +201,10 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
         printf("Large explicit ro mantissa lead to loss in precision through "
                "shift.\n");
         inexact.write(true);
+        if ((sticky_bits == 0) && round_bit) {
+          sticky_bits = 1;
+        }
+        round_bit = guard_bit;
         guard_bit = 1;
       }
       ro_mantissa_explicit >>= 1;
@@ -224,19 +229,26 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     }
 
     // round
+    bool lsb = (ro_mantissa_normalized & 1) != 0;
     bool increment = false;
+
     switch (round_mode) {
     case 0:
       // round to nearest, ties to even
-      if (round_bit && (ro_mantissa_normalized & 1)) {
-        printf("Rounding to nearest, tying to even.\n");
-        increment = true;
+      if (guard_bit) {
+        if (round_bit || sticky_bits) {
+          printf("Rounding to nearest.\n");
+          increment = true;
+        } else if (lsb) {
+          printf("Tying to even.\n");
+          increment = true;
+        }
       }
       break;
     case 1:
       // round to nearest, ties away from zero
-      if (round_bit) {
-        printf("Rounding to nearest, tying away from zero.\n");
+      if (guard_bit) {
+        printf("Tying away from zero.\n");
         increment = true;
       }
       break;
@@ -247,14 +259,14 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
       break;
     case 3:
       // round toward +INF
-      if (!ro_sign && round_bit) {
+      if (!ro_sign && (guard_bit || round_bit || sticky_bits)) {
         printf("Rounding towards INF.\n");
         increment = true;
       }
       break;
     case 4:
       // round toward -INF
-      if (ro_sign && round_bit) {
+      if (ro_sign && (guard_bit || round_bit || sticky_bits)) {
         printf("Rounding towards -INF.\n");
         increment = true;
       }
