@@ -19,6 +19,7 @@ using fpu_utils::isNan;
 using fpu_utils::isNegInf;
 using fpu_utils::isPosInf;
 using fpu_utils::isZero;
+using fpu_utils::SIGN_MASK;
 
 SC_MODULE(FPU_ADDSUB_SUBMODULE) {
 
@@ -80,8 +81,9 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     uint32_t exponent_mask = (1 << size_exponent) - 1;
 
     // extract components
-    uint32_t a_sign = (a >> 31) & 1;
-    uint32_t b_sign = (b >> 31) & 1;
+    bool a_sign = a & SIGN_MASK;
+    bool b_sign = b & SIGN_MASK;
+
     uint32_t a_exponent = (a >> (31 - size_exponent)) & exponent_mask;
     uint32_t b_exponent = (b >> (31 - size_exponent)) & exponent_mask;
     uint32_t a_mantissa = a & mantissa_mask;
