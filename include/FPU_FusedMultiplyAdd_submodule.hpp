@@ -494,6 +494,9 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
     uint32_t ro_exponent;
     uint64_t ro_mantissa;
 
+    bool sticky = false;
+
+
     if (isZero(a_bits) && bc_mantissa_explicit == 0) {
       ro_sign = bc_sign;
       ro_exponent = bc_exponent;
@@ -511,10 +514,9 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
 
       if (a_exponent <
           bc_exponent) { // HIER KÖNNEN DIE ERSTEN RUNDUNGSFEHLER AUFTRETEN!!!
-        if (a_mantissa_explicit << (64 - (bc_exponent - a_exponent)) !=
-            0) { // INEXACT??
-      	printf("\n\n--------------------------------------------------------------------------------------------l511\n\n");
+        if (a_mantissa_explicit << (64 - (bc_exponent - a_exponent)) != 0) { // INEXACT??
           inexact.write(true);
+          sticky = true;
         }
         a_mantissa_explicit >>= (bc_exponent - a_exponent);
         a_exponent = bc_exponent;
@@ -522,8 +524,8 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
       } else if (bc_exponent < a_exponent) {
         if (bc_mantissa_explicit << (64 - (a_exponent - bc_exponent)) !=
             0) { // INEXACT??
-      	printf("\n\n--------------------------------------------------------------------------------------------l520\n\n");
           inexact.write(true);
+          sticky = true;
         }
         bc_mantissa_explicit >>= (a_exponent - bc_exponent);
         bc_exponent = a_exponent;
@@ -531,7 +533,6 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
       }
 
       printf("\nA after making exponents equal %llu\n", a_mantissa_explicit);
-
       // TODO 2.2 add mantissa A and BC -> keine Rundungsfehler weil max 62 Bit
       // benutzt für mantissen und 62 + 62 = max 64 bit
       if (a_sign == bc_sign) {
@@ -593,7 +594,7 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
           printf("->case 10\n");
           if (ro_mantissa << (63) != 0) {
             inexact.write(true);
-      		printf("\n\n--------------------------------------------------------------------------------------------l584\n\n");
+            sticky = true;
           }
           ro_mantissa >>= 1;
           ro_exponent++;
@@ -601,7 +602,7 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
           printf("->case 11\n");
           if (ro_mantissa << (63) != 0) {
             inexact.write(true);
-      		printf("\n\n--------------------------------------------------------------------------------------------l591\n\n");
+            sticky = true;
           }
           ro_mantissa >>= 1;
           ro_exponent++;
@@ -611,7 +612,6 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
             ro_mantissa <<= 1;
             if (ro_exponent == 0) {
               underflow.write(true);
-      	printf("\n\n--------------------------------------------------------------------------------------------l602\n\n");
               inexact.write(true);
             } else {
               ro_exponent--;
@@ -635,14 +635,20 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
       //      ro_exponent++;
       //    }
     }
-    if ((ro_mantissa << 32) != 0) {
+
+    bool round = false;
+    if ((ro_mantissa & (1UL << 33))){
+      round = true;
+    }
+
+    if ((ro_mantissa << 33) != 0) {
       inexact.write(true);
-      	printf("\n\n--------------------------------------------------------------------------------------------l626\n\n");
+      sticky = true;
     }
 
     uint32_t ro_mantissa_final =
         (ro_mantissa >> 32) & ((1UL << (size_mantissa)) - 1);
-    bool lastBit = (ro_mantissa << 32) >> 63;
+    //bool lastBit = (ro_mantissa << 32) >> 63;
 
     printf("Result:\n");
     printf("sign as dec: %u\n", ro_sign);
@@ -658,6 +664,7 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
     printf("Result as float: %f\n", ro_result_float);
 
     // TODO 3 round based on round mode and return
+    /*
     if (round_mode == 0 && lastBit) { // round to nearest, ties to even
       bool beforeLastBit = (ro_mantissa_final << (size_mantissa - 2)) >> 31;
       if (beforeLastBit) {
@@ -683,6 +690,62 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
         ro_mantissa_final += 1;
       }
     }
+    */
+    bool lsb = (ro_mantissa_final & 1) != 0;
+    bool increment = false;
+
+    switch (round_mode) {
+      case 0:
+        // round to nearest, ties to even
+        if (round) {
+          if (sticky) {
+            printf("Rounding to nearest.\n");
+            increment = true;
+          } else if (lsb) {
+            printf("Tying to even.\n");
+            increment = true;
+          }
+        }
+        break;
+      case 1:
+        // round to nearest, ties away from zero
+        if (round) {
+          printf("Tying away from zero.\n");
+          increment = true;
+        }
+        break;
+      case 2:
+        printf("Rounding towards zero.\n");
+        // round toward zero
+        // truncate -> do nothing
+        break;
+      case 3:
+        // round toward +INF
+        if (!ro_sign && (round || sticky)) {
+          printf("Rounding towards INF.\n");
+          increment = true;
+        }
+        break;
+      case 4:
+        // round toward -INF
+        if (ro_sign && (round || sticky)) {
+          printf("Rounding towards -INF.\n");
+          increment = true;
+        }
+        break;
+      default:
+        break;
+    }
+
+    if (increment) {
+      ro_mantissa_final++;
+      if (ro_mantissa_final > mantissa_mask) {
+        printf("Normalized mantissa overflows as result of rounding.\n");
+        ro_mantissa_final &= mantissa_mask;
+        ro_exponent++;
+      }
+    }
+
     printf("\n");
     printf("Rounded Result:\n");
     printf("sign as dec: %u\n", ro_sign);
