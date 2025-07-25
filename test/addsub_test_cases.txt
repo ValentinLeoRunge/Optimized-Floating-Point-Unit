@@ -1,13 +1,13 @@
 // AddSub test cases
 
 // Rounding
-+ 8, 0x00800001, 0x01000001 - first check, outputs as expected
-+ 8, 0x00800001, 0x01000000 - check for diff between mode 0 and 1
-+ 8, 0x00800001, 0x013fffff - check mantissa overflow after rounding case
-+ 8, 0x00800005, 0x02000000 - check case 0 rounding to nearest
-+ 8, 0x00800004, 0x02000001 - check case 0 tying to even
-- mantissa overflow to exponent overflow
-- two roun bit adjustments
+$ 8, 0x00800001, 0x01000001 - first check, outputs as expected
+$ 8, 0x00800001, 0x01000000 - check for diff between mode 0 and 1
+$ 8, 0x00800001, 0x013fffff - check mantissa overflow after rounding case
+$ 8, 0x00800005, 0x02000000 - check case 0 rounding to nearest
+$ 8, 0x00800004, 0x02000001 - check case 0 tying to even
+$ 8, 0x7f3fffff, 0x7e800001 - mantissa overflow to exponent overflow
+? 8, 0x0e400000, 0x0d80000f - two round bit adjustments
 
 // denormalized values
 + 8, 0x3fc00000, 0x00000001 - subnormal value gets shifted out

@@ -132,7 +132,7 @@ SC_MODULE(FPU) {
   void set_enables() {
 
     // DEBUG PRINT
-    printf("FPU is setting enabling signals.\n");
+    printf("FPU is setting enabling signals.\n\n");
 
     sc_bv<4> opcode = op.read();
     // 8: add, 9: sub, 10: mul, 13: min, 14: max, 15: fma
@@ -147,7 +147,7 @@ SC_MODULE(FPU) {
     while (true) {
       wait();
       wait(SC_ZERO_TIME);
-      printf("FPU is selecting outputs.\n");
+      printf("\nFPU is selecting outputs.\n");
 
       sc_bv<4> opcode = op.read();
       // 8: add, 9: sub, 10: mul, 13: min, 14: max, 15: fma

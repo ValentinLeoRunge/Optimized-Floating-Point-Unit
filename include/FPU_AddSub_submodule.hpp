@@ -178,10 +178,10 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
         inexact.write(true);
       }
       if (shift <= size_mantissa + 1) {
-        round_bit = (a_mantissa_explicit & (1U << (shift - 1)));
+        round_bit = (b_mantissa_explicit & (1U << (shift - 1)));
       }
       if (shift >= 2) {
-        sticky_bit = (a_mantissa_explicit & ((1U << (shift - 1)) - 1)) != 0;
+        sticky_bit = (b_mantissa_explicit & ((1U << (shift - 1)) - 1)) != 0;
       }
       b_mantissa_explicit >>= shift;
       ro_exponent = a_exponent;
