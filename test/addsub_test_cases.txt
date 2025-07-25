@@ -1,16 +1,19 @@
 // AddSub test cases
 
 // Rounding
-8, 0x00800001, 0x01000001 - first check, outputs as expected
-8, 0x00800001, 0x01000000 - check for diff between mode 0 and 1
-8, 0x00800001, 0x013fffff - check mantissa overflow after rounding case
-8, 0x00800005, 0x02000000 - check case 0 rounding to nearest
-8, 0x00800004, 0x02000001 - check case 0 tying to even
++ 8, 0x00800001, 0x01000001 - first check, outputs as expected
++ 8, 0x00800001, 0x01000000 - check for diff between mode 0 and 1
++ 8, 0x00800001, 0x013fffff - check mantissa overflow after rounding case
++ 8, 0x00800005, 0x02000000 - check case 0 rounding to nearest
++ 8, 0x00800004, 0x02000001 - check case 0 tying to even
 
 // denormalized values
-8, 0x3fc00000, 0x00000001 - subnormal value gets shifted out
-8, 0x00400000, 0x00800000 - adding subnormal value to normalized value
-- adding two subnormal values together
-- subnormal mantissa overflow case
-! 8, 0x00800002, 0x80800000 - subtracting normal from slightly larger normal is subnormal
++ 8, 0x3fc00000, 0x00000001 - subnormal value gets shifted out
++ 8, 0x00400000, 0x00800000 - adding subnormal value to normalized value
++ 8, 0x00000002, 0x00000002 - adding two subnormal values together
++ 8, 0x00400000, 0x00400000 - subnormal mantissa overflow case
++ 8, 0x00800002, 0x80800000 - subtracting normal from slightly larger normal is subnormal
++ 9, 0x00800000, 0x007FFFFF - subtracting largest subnormal from smallest normal
++ 9, 0x00800001, 0x00800000 - subtracting normal from slightly larger normal
+ 
 
