@@ -637,7 +637,8 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
     }
 
     bool round = false;
-    if ((ro_mantissa & (1UL << 33))){
+    if ((ro_mantissa & (1UL << 31))){
+      inexact.write(true);
       round = true;
     }
 
