@@ -147,9 +147,8 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     uint32_t b_mantissa_explicit =
         (b_exponent == 0) ? b_mantissa : ((1U << size_mantissa) | b_mantissa);
 
-    bool guard_bit = 0;
-    bool round_bit = 0;
-    uint32_t sticky_bits = 0;
+    bool round_bit = false;
+    bool sticky_bit = false;
 
     // STEP 2: align exponents, and shift explicit mantissas
     uint32_t ro_exponent = a_exponent;
@@ -163,11 +162,12 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
         inexact.write(true);
       }
       // store rouding bits
-      guard_bit = (a_mantissa_explicit & (1U << (shift - 1)));
-      round_bit =
-          (shift >= 2) ? (a_mantissa_explicit & (1U << (shift - 2))) : 0;
-      sticky_bits =
-          (shift >= 3) ? (a_mantissa_explicit & ((1U << (shift - 2)) - 1)) : 0;
+      if (shift <= size_mantissa + 1) {
+        round_bit = (a_mantissa_explicit & (1U << (shift - 1)));
+      }
+      if (shift >= 2) {
+        sticky_bit = (a_mantissa_explicit & ((1U << (shift - 1)) - 1)) != 0;
+      }
       a_mantissa_explicit >>= shift;
       ro_exponent = b_exponent;
     } else if (b_exponent < a_exponent) {
@@ -177,11 +177,12 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
         printf("Unequal exponents lead to loss in precision through shift.\n");
         inexact.write(true);
       }
-      guard_bit = (b_mantissa_explicit & (1U << (shift - 1)));
-      round_bit =
-          (shift >= 2) ? (b_mantissa_explicit & (1U << (shift - 2))) : 0;
-      sticky_bits =
-          (shift >= 3) ? (b_mantissa_explicit & ((1U << (shift - 2)) - 1)) : 0;
+      if (shift <= size_mantissa + 1) {
+        round_bit = (a_mantissa_explicit & (1U << (shift - 1)));
+      }
+      if (shift >= 2) {
+        sticky_bit = (a_mantissa_explicit & ((1U << (shift - 1)) - 1)) != 0;
+      }
       b_mantissa_explicit >>= shift;
       ro_exponent = a_exponent;
     }
@@ -216,10 +217,11 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
       if (ro_mantissa_raw & 1) {
         printf("Shift lead to loss in precision.\n");
         inexact.write(true);
-        sticky_bits |= round_bit;
-        round_bit = guard_bit;
-        guard_bit = 1;
+        round_bit = true;
+      } else {
+        round_bit = false;
       }
+      sticky_bit |= round_bit;
       ro_mantissa_raw >>= 1;
       ro_exponent++;
     } else {
@@ -269,8 +271,8 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     switch (round_mode) {
     case 0:
       // round to nearest, ties to even
-      if (guard_bit) {
-        if (round_bit || sticky_bits) {
+      if (round_bit) {
+        if (sticky_bit) {
           printf("Rounding to nearest.\n");
           increment = true;
         } else if (lsb) {
@@ -281,7 +283,7 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
       break;
     case 1:
       // round to nearest, ties away from zero
-      if (guard_bit) {
+      if (round_bit) {
         printf("Tying away from zero.\n");
         increment = true;
       }
@@ -293,14 +295,14 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
       break;
     case 3:
       // round toward +INF
-      if (!ro_sign && (guard_bit || round_bit || sticky_bits)) {
+      if (!ro_sign && (round_bit || sticky_bit)) {
         printf("Rounding towards INF.\n");
         increment = true;
       }
       break;
     case 4:
       // round toward -INF
-      if (ro_sign && (guard_bit || round_bit || sticky_bits)) {
+      if (ro_sign && (round_bit || sticky_bit)) {
         printf("Rounding towards -INF.\n");
         increment = true;
       }
