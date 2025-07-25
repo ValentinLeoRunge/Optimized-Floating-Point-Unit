@@ -1,9 +1,7 @@
 Team T064 final project: Floating Point Unit with FMA.
 
-Hier soll der Bericht rein afaik - Kai
-
 **Einleitung** (84)
-Fließkommazahlen und ihre Verarbeitung sind essenziell für viele rechenintensive Anwendungen, die sich heute kaum noch aus unserem Leben herausdenken lassen. Im Rahmen dieses Projekts wurde daher eine modulare Floating-Point Unit (FPU) mit intergrierter FMA-Funktionalität entwickelt. Der Aufbau der FPU und des begleitenden Rahmenprogramms wird im Folgenden erläutert. Anschließend folgt eine Einordnung der FMA-Operation, ihrer Bedeutung in aktuellen Rechnerarchitekturen und ihrer Rolle in praxisrelevanten Anwendungen. Abschließend wird unsere FPU anhand geeigneter Metriken evaluiert und mit realen Floating-Point Units verglichen, um ihre Leistungsfähigkeit realistisch einzuordnen.
+Fließkommazahlen und ihre Verarbeitung sind essenziell für viele rechenintensive Anwendungen, die unabdingbar für einen Großteil der modernen IT-Infrastruktur sind. Im Rahmen dieses Projekts wurde daher eine modulare Floating-Point Unit (FPU) mit intergrierter FMA-Funktionalität entwickelt. Der Aufbau der FPU und des begleitenden Rahmenprogramms wird im Folgenden erläutert. Anschließend folgt eine Einordnung der FMA-Operation, ihrer Bedeutung in aktuellen Rechnerarchitekturen und ihrer Rolle in praxisrelevanten Anwendungen. Abschließend wird unsere FPU anhand geeigneter Metriken evaluiert und mit realen Floating-Point Units verglichen, um ihre Leistungsfähigkeit realistisch einzuordnen.
 
 **Erklärung von IEEE 754** (123)
 IEEE 754 ist der etablierte Standard zur Darstellung von Fließkommazahlen in Computern. Er basiert auf dem Prinzip der wissenschaftlichen Notation, überträgt dieses jedoch auf das Binärsystem: Eine Zahl wird dargestellt durch ein Vorzeichen (Sign), einen Exponenten und eine Mantisse in der Form:

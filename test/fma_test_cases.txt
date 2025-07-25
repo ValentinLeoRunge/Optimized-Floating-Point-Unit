@@ -1,5 +1,5 @@
-//Special Test ?
-15, 0x3d000001, 0x40ff8000, 0x40800001 -> gives exact result
+//Special Test
+15, 0x3d800001, 0x40ff8000, 0x40800001 -> gives exact result
 yet this gives an inexact result
 10, 0x40ff8000, 0x40800001
 8, 0x41FF8002, 0x3d000001 -> gives inexact result, with rounding error
@@ -91,4 +91,4 @@ yet this gives an inexact result
 15, 0.0000001, 0.75, 0.000025
 //small and big numbers
 15, 0.0000000000001, 101.5, 100.0
-15, 897907985.0, 0.0001, 0.75 ?
+15, 897907985.0, 0.0001, 0.75 -> gives back the right bit code but error due to conversion

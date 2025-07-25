@@ -366,7 +366,7 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     printf("b*c:\n");
     printf("sign as dec: %u\n", bc_sign);
     printf("expo as dec: %u\n", bc_exponent);
-    printf("mant as dec: %lu\n", bc_mantissa);
+    printf("mant with leading 1 as dec: %lu\n", bc_mantissa);
     printf("mant normalized as dec: %lu\n", bc_mantissa_normalized);
 
     uint32_t bc_result =
@@ -411,6 +411,8 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
            << (size_exponent +
                1)); // hier gehen keine bits verloren: max 63 + 1 bits = 64
     }
+
+    printf("\n%llu\n", bc_mantissa_explicit);
 
     printf("Reading The Input a\n");
     printf("a:\n");
@@ -527,6 +529,9 @@ if (isNan(c_bits, size_exponent, size_mantissa) ||
         bc_exponent = a_exponent;
         ro_exponent = a_exponent;
       }
+
+      printf("\nA after making exponents equal %llu\n", a_mantissa_explicit);
+
       // TODO 2.2 add mantissa A and BC -> keine Rundungsfehler weil max 62 Bit
       // benutzt für mantissen und 62 + 62 = max 64 bit
       if (a_sign == bc_sign) {
