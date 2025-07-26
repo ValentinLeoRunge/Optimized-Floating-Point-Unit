@@ -150,15 +150,23 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     bool round_bit = false;
     bool sticky_bit = false;
 
+    bool is_subnormal_a = (a_exponent == 0) && (a_mantissa != 0);
+    bool is_subnormal_b = (b_exponent == 0) && (b_mantissa != 0);
+    uint8_t a_effective_exponent = is_subnormal_a ? 1 : a_exponent;
+    uint8_t b_effective_exponent = is_subnormal_b ? 1 : b_exponent;
+    printf("Effective Exponent a: %u\n", a_effective_exponent);
+    printf("Effective Exponent b: %u\n", b_effective_exponent);
+
     // STEP 2: align exponents, and shift explicit mantissas
     uint32_t ro_exponent = a_exponent;
     uint32_t shift = 0;
-    if (a_exponent < b_exponent) {
-      shift = b_exponent - a_exponent;
+    if (a_effective_exponent < b_effective_exponent) {
+      shift = b_effective_exponent - a_effective_exponent;
       printf("Shifting explicit mantissa a right by %u.\n", shift);
       if ((a_mantissa_explicit & ((1U << shift) - 1)) != 0) {
-        printf("Unequal exponents lead to loss in precision through shift.\n");
-        // It is possible that entire subnormals are shifted out here
+        printf("Unequal exponents lead to loss in mantissa precision through "
+               "shift.\n");
+        // It is possible that entire mantissas are shifted out here
         inexact.write(true);
       }
       // store rouding bits
@@ -169,12 +177,13 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
         sticky_bit = (a_mantissa_explicit & ((1U << (shift - 1)) - 1)) != 0;
       }
       a_mantissa_explicit >>= shift;
-      ro_exponent = b_exponent;
-    } else if (b_exponent < a_exponent) {
-      shift = a_exponent - b_exponent;
+      ro_exponent = b_effective_exponent;
+    } else if (b_effective_exponent < a_effective_exponent) {
+      shift = a_effective_exponent - b_effective_exponent;
       printf("Shifting explicit mantissa b right by %u.\n", shift);
       if ((b_mantissa_explicit & ((1U << shift) - 1)) != 0) {
-        printf("Unequal exponents lead to loss in precision through shift.\n");
+        printf("Unequal exponents lead to loss in mantissa precision through "
+               "shift.\n");
         inexact.write(true);
       }
       if (shift <= size_mantissa + 1) {
@@ -184,22 +193,25 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
         sticky_bit = (b_mantissa_explicit & ((1U << (shift - 1)) - 1)) != 0;
       }
       b_mantissa_explicit >>= shift;
-      ro_exponent = a_exponent;
+      ro_exponent = a_effective_exponent;
     }
 
-    printf("Result exponent after equalization is %u.\n", ro_exponent);
+    printf("Equalized result exponent is %u.\n", ro_exponent);
 
     // STEP 3: calculate raw mantissa
     uint32_t ro_mantissa_raw;
     uint32_t ro_sign;
     if (a_sign == b_sign) {
+      printf("Adding explicit mantissas.\n");
       ro_mantissa_raw = a_mantissa_explicit + b_mantissa_explicit;
       ro_sign = a_sign;
     } else {
       if (a_mantissa_explicit >= b_mantissa_explicit) {
+        printf("Subtracting explicit mantissa b from explicit mantissa a.\n");
         ro_mantissa_raw = a_mantissa_explicit - b_mantissa_explicit;
         ro_sign = a_sign;
       } else {
+        printf("Subtracting explicit mantissa a from explicit mantissa b.\n");
         ro_mantissa_raw = b_mantissa_explicit - a_mantissa_explicit;
         ro_sign = b_sign;
       }
@@ -211,7 +223,7 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     // STEP 4: shift raw mantissa and adjust exponent
     uint8_t overflow_bit_pos = size_mantissa + 1;
     uint8_t implicit_bit_pos = size_mantissa;
-    if (ro_mantissa_raw & (1ULL << overflow_bit_pos)) {
+    if (ro_mantissa_raw & (1U << overflow_bit_pos)) {
       printf("Leading 1 in overflow position, shifting raw mantissa right by "
              "1.\n");
       if (ro_mantissa_raw & 1) {
@@ -225,39 +237,25 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
       ro_mantissa_raw >>= 1;
       ro_exponent++;
     } else {
-      while (((ro_mantissa_raw & (1ULL << implicit_bit_pos)) == 0) &&
+      while (((ro_mantissa_raw & (1U << implicit_bit_pos)) == 0) &&
              ro_exponent > 1) {
-        printf("Leading 1 to the right of implicit bit position, shifting raw "
-               "mantissa left.\n");
+        printf("Shifting raw result mantissa left and decreasing result "
+               "exponent.\n");
         ro_mantissa_raw <<= 1;
-        if (ro_exponent > 0) {
-          printf("Decreasing result exponent.\n");
-          ro_exponent--;
-        }
-      }
-
-      // if exponent is 1 and leading 1 isn't in implicit bit pos
-      if (ro_exponent == 1 &&
-          (ro_mantissa_raw & (1U << implicit_bit_pos)) == 0) {
-        printf("Switching to subnormal.\n");
-        ro_exponent = 0;
-      }
-
-      // if exponent is 0, but implicit bit pos is 1
-      if (ro_exponent == 0 &&
-          (ro_mantissa_raw & (1U << (overflow_bit_pos - 1)))) {
-        printf("Subnormal mantissas overflowed to normal value.\n");
-        ro_exponent = 1;
+        ro_exponent--;
       }
     }
 
-    // shift subnormals' LSBs into mantissa pos 0
-    if ((ro_exponent == 0) && (ro_mantissa_raw != 0)) {
-      printf("Adjusting subnormal mantissa.");
-      while ((ro_mantissa_raw & (1U << size_mantissa)) == 0) {
-        ro_mantissa_raw <<= 1;
-      }
-      ro_mantissa_raw >>= size_mantissa - 1;
+    // if exponent is 0, but implicit bit pos is 1
+    if (ro_exponent == 0 && (ro_mantissa_raw & (1U << implicit_bit_pos))) {
+      printf("Subnormal mantissas overflowed to normal value.\n");
+      ro_exponent = 1;
+    }
+
+    // if exponent is 1 and leading 1 isn't in implicit bit pos
+    if (ro_exponent == 1 && (ro_mantissa_raw & (1U << implicit_bit_pos)) == 0) {
+      printf("Switching to subnormal.\n");
+      ro_exponent = 0;
     }
 
     // STEP 5: extract normalized mantissa
@@ -314,7 +312,7 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     if (increment) {
       ro_mantissa_normalized++;
       if (ro_mantissa_normalized > mantissa_mask) {
-        printf("Normalized mantissa overflows as result of rounding.\n");
+        printf("Normalized mantissa overflowed as result of rounding.\n");
         ro_mantissa_normalized &= mantissa_mask;
         ro_exponent++;
       }
@@ -322,6 +320,7 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
 
     // STEP 7: check for overflow
     if (ro_exponent >= exponent_mask) {
+      printf("An overflow occured.\n");
       overflow.write(true);
       inexact.write(true);
       if (ro_sign) {
@@ -335,16 +334,16 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
 
     // STEP 8: check for underflows
     if (ro_exponent == 0) {
+      if (inexact.read()) {
+        // I believe for AddSub, this can never be reached
+        underflow.write(true);
+      }
       if (ro_mantissa_raw == 0) {
+        // check for zero
         zero.write(true);
         ro.write(0);
-        if (inexact.read()) {
-          underflow.write(true);
-        }
         done_event.notify();
         return;
-      } else if (inexact.read()) {
-        underflow.write(true);
       }
     }
 

@@ -12,8 +12,7 @@ const sc_time CLOCK_PERIOD(1, SC_NS);
 Result run_simulation(uint32_t cycles, const char *tracefile,
                       uint8_t sizeExponent, uint8_t sizeMantissa,
                       uint8_t roundMode, uint32_t numRequests,
-                      struct Request *requests)
-{
+                      struct Request *requests) {
 
   // set up result struct
   Result result{};
@@ -45,11 +44,10 @@ Result run_simulation(uint32_t cycles, const char *tracefile,
   fpu.inexact(inexact_sig);
   fpu.nan(nan_sig);
 
-  // tracefile: is tracefile needed?
   sc_trace_file *tf = nullptr;
 
-  if (tracefile != nullptr && strlen(tracefile) > 0)
-  {
+  if (tracefile != nullptr && strlen(tracefile) > 0) {
+    // create trace file if trace file path is given
     tf = sc_create_vcd_trace_file(tracefile);
 
     sc_trace(tf, clk, "clk");
@@ -71,8 +69,7 @@ Result run_simulation(uint32_t cycles, const char *tracefile,
   uint32_t max_iterations = std::min(cycles, numRequests);
 
   // iteratively set input signals and read output signals
-  for (uint32_t i = 0; i < max_iterations; i++)
-  {
+  for (uint32_t i = 0; i < max_iterations; i++) {
 
     r1_sig.write(requests[i].r1);
     r2_sig.write(requests[i].r2);
@@ -81,7 +78,7 @@ Result run_simulation(uint32_t cycles, const char *tracefile,
 
     // DEBUG PRINT: input signals
     printf("\n");
-    printf("Simulating cycle %d\n", i);
+    printf("-----------------<SIMULATING-CYCLE-%d>-----------------\n", i);
     printf("Simulation is writing signals.\n");
 
     // DEBUG PRINT
@@ -113,16 +110,14 @@ Result run_simulation(uint32_t cycles, const char *tracefile,
     float ro_result_float;
     std::memcpy(&ro_result_float, &ro_sig.read(), sizeof(float));
 
-    printf("Request %d: >--------------------------------\n", i);
+    printf("\nRequest %d:\n", i);
     printf("r1: 0x%08X, r2: 0x%08X, r3: 0x%08X, op: %d.\n", requests[i].r1,
            requests[i].r2, requests[i].r3, requests[i].op);
     printf("Result as bit pattern: 0x%08X\n", ro_sig.read());
     printf("Result as float: %f\n", ro_result_float);
-    printf(">--------------------------------------------\n");
   }
 
-  if (tf != nullptr)
-  {
+  if (tf != nullptr) {
     sc_close_vcd_trace_file(tf);
   }
 
