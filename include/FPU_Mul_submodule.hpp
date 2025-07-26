@@ -134,7 +134,7 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
       ro_exponent++;
     } else {
       while (((ro_mantissa_raw & (1ULL << implicit_bit_pos)) == 0) &&
-             ro_exponent > -126) {
+             ro_exponent > 0) {
         printf("Shifting raw result mantissa left and decreasing result "
                "exponent.\n");
         ro_mantissa_raw <<= 1;
@@ -154,6 +154,8 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
       ro_exponent = 0;
     }
 
+    printf("Final result exponent is %ld.\n", ro_exponent);
+
     // STEP 5: extract normalized mantissa and adjust rounding bits
     uint32_t ro_mantissa_normalized =
         (ro_mantissa_raw >> size_mantissa) & mantissa_mask;
@@ -164,10 +166,13 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
     }
     round_bit = ro_mantissa_raw & (1U << (size_mantissa - 1));
 
-    // set inexact flag if any bits were shifted out of the raw result mantissa
+    printf("Normalized mantissa is 0x%08X.\n", ro_mantissa_normalized);
+
+    // set inexact flag if any bits were shifted out of the raw result
+    // mantissa
     if (round_bit || sticky_bit) {
-      printf(
-          "Extracting normalized result mantissa lead to loss in precision.\n");
+      printf("Extracting normalized result mantissa lead to loss in "
+             "precision.\n");
       inexact.write(true);
     }
 
@@ -241,7 +246,7 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
     }
 
     // STEP 8: check for underflows
-    if (ro_exponent <= -126) {
+    if (ro_exponent <= 0) {
       printf("Exponent not within normalized range.\n");
       if (inexact.read()) {
         underflow.write(true);
