@@ -93,24 +93,25 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
     // extract components
     bool a_sign = a >> 31;
     bool b_sign = b >> 31;
-    uint32_t a_exponent = (a >> (31 - size_exponent)) & exponent_mask;
-    uint32_t b_exponent = (b >> (31 - size_exponent)) & exponent_mask;
+    uint32_t a_biased_exponent = (a >> (31 - size_exponent)) & exponent_mask;
+    uint32_t b_biased_exponent = (b >> (31 - size_exponent)) & exponent_mask;
     uint32_t a_mantissa = a & mantissa_mask;
     uint32_t b_mantissa = b & mantissa_mask;
 
     // STEP 1: make mantissas explicit
-    uint64_t a_mantissa_explicit =
-        (a_exponent == 0) ? a_mantissa : ((1ULL << size_mantissa) | a_mantissa);
-    uint64_t b_mantissa_explicit =
-        (b_exponent == 0) ? b_mantissa : ((1ULL << size_mantissa) | b_mantissa);
+    uint64_t a_mantissa_explicit = (a_biased_exponent == 0)
+                                       ? a_mantissa
+                                       : ((1ULL << size_mantissa) | a_mantissa);
+    uint64_t b_mantissa_explicit = (b_biased_exponent == 0)
+                                       ? b_mantissa
+                                       : ((1ULL << size_mantissa) | b_mantissa);
 
     bool round_bit = false;
     bool sticky_bit = false;
 
-    // STEP 2: calculate exponent sum and determine sign
-    int64_t ro_exponent =
-        (int64_t)a_exponent + (int64_t)b_exponent - (int64_t)bias;
-    printf("Result exponent is %ld.\n", ro_exponent);
+    // STEP 2: calculate biased result exponent and determine sign
+    uint64_t ro_biased_exponent = a_biased_exponent + b_biased_exponent - bias;
+    printf("Biased result exponent is %ld.\n", ro_biased_exponent);
 
     uint8_t ro_sign = a_sign ^ b_sign;
 
@@ -131,30 +132,34 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
         round_bit = true;
       }
       ro_mantissa_raw >>= 1;
-      ro_exponent++;
+      ro_biased_exponent++;
     } else {
       while (((ro_mantissa_raw & (1ULL << implicit_bit_pos)) == 0) &&
-             ro_exponent > 0) {
+             ro_biased_exponent > 1) {
         printf("Shifting raw result mantissa left and decreasing result "
                "exponent.\n");
         ro_mantissa_raw <<= 1;
-        ro_exponent--;
+        ro_biased_exponent--;
       }
     }
 
     // if exponent is 0, but implicit bit pos is 1
-    if (ro_exponent == 0 && (ro_mantissa_raw & (1U << implicit_bit_pos))) {
+    if (ro_biased_exponent == 0 &&
+        (ro_mantissa_raw & (1ULL << implicit_bit_pos))) {
       printf("Subnormal mantissas overflowed to normal value.\n");
-      ro_exponent = 1;
+      ro_biased_exponent = 1;
     }
 
     // if exponent is 1 and leading 1 isn't in implicit bit pos
-    if (ro_exponent == 1 && (ro_mantissa_raw & (1U << implicit_bit_pos)) == 0) {
+    if (ro_biased_exponent == 1 &&
+        (ro_mantissa_raw & (1ULL << implicit_bit_pos)) == 0) {
       printf("Switching to subnormal.\n");
-      ro_exponent = 0;
+      ro_biased_exponent = 0;
     }
 
-    printf("Final result exponent is %ld.\n", ro_exponent);
+    printf("Final result exponent is %ld.\n", ro_biased_exponent);
+
+    // here something is missing for subnormals
 
     // STEP 5: extract normalized mantissa and adjust rounding bits
     uint32_t ro_mantissa_normalized =
@@ -227,12 +232,12 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
       if (ro_mantissa_normalized > mantissa_mask) {
         printf("Normalized mantissa overflowed as result of rounding.\n");
         ro_mantissa_normalized &= mantissa_mask;
-        ro_exponent++;
+        ro_biased_exponent++;
       }
     }
 
     // STEP 7: check for overflow
-    if (ro_exponent >= (int64_t)exponent_mask) {
+    if (ro_biased_exponent >= exponent_mask) {
       printf("An overflow occured.\n");
       overflow.write(true);
       if (ro_sign) {
@@ -246,7 +251,7 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
     }
 
     // STEP 8: check for underflows
-    if (ro_exponent <= 0) {
+    if (ro_biased_exponent == 0) {
       printf("Exponent not within normalized range.\n");
       if (inexact.read()) {
         underflow.write(true);
@@ -263,7 +268,7 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
     // STEP 9: compose result
     uint32_t ro_result =
         (ro_sign << 31) |
-        ((ro_exponent & exponent_mask) << (31 - size_exponent)) |
+        ((ro_biased_exponent & exponent_mask) << (31 - size_exponent)) |
         (ro_mantissa_normalized & mantissa_mask);
     sign.write(ro_sign);
     ro.write(ro_result);

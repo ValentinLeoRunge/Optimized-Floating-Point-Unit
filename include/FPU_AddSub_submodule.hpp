@@ -153,8 +153,8 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
 
     bool is_subnormal_a = (a_exponent == 0) && (a_mantissa != 0);
     bool is_subnormal_b = (b_exponent == 0) && (b_mantissa != 0);
-    uint8_t a_effective_exponent = is_subnormal_a ? 1 : a_exponent;
-    uint8_t b_effective_exponent = is_subnormal_b ? 1 : b_exponent;
+    uint32_t a_effective_exponent = is_subnormal_a ? 1 : a_exponent;
+    uint32_t b_effective_exponent = is_subnormal_b ? 1 : b_exponent;
     printf("Effective Exponent a: %u\n", a_effective_exponent);
     printf("Effective Exponent b: %u\n", b_effective_exponent);
 
