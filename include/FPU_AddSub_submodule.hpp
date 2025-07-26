@@ -126,6 +126,7 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
              isNegInf(b, size_exponent, size_mantissa)) {
       printf("Special case -INF +/- x = -INF, where x != +/-INF, in AddSub "
              "submodule.\n");
+      sign.write(true);
       ro.write(getNegInf(size_exponent, size_mantissa));
       done_event.notify();
       return;
@@ -322,9 +323,9 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     if (ro_exponent >= exponent_mask) {
       printf("An overflow occured.\n");
       overflow.write(true);
-      inexact.write(true);
       if (ro_sign) {
         ro.write(getNegInf(size_exponent, size_mantissa));
+        sign.write(true);
       } else {
         ro.write(getPosInf(size_exponent, size_mantissa));
       }
