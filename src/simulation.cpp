@@ -114,7 +114,6 @@ Result run_simulation(uint32_t cycles, const char *tracefile,
     printf("r1: 0x%08X, r2: 0x%08X, r3: 0x%08X, op: %d.\n", requests[i].r1,
            requests[i].r2, requests[i].r3, requests[i].op);
     printf("Result as bit pattern: 0x%08X\n", ro_sig.read());
-    printf("Result as float: %f\n", ro_result_float);
   }
 
   if (tf != nullptr) {

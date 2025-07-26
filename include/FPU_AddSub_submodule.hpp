@@ -199,7 +199,7 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
 
     printf("Equalized result exponent is %u.\n", ro_exponent);
 
-    // STEP 3: calculate raw mantissa
+    // STEP 3: calculate raw mantissa and determine sign
     uint32_t ro_mantissa_raw;
     uint32_t ro_sign;
     if (a_sign == b_sign) {
@@ -266,7 +266,6 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     // STEP 6: round
     bool lsb = (ro_mantissa_normalized & 1) != 0;
     bool increment = false;
-
     switch (round_mode) {
     case 0:
       // round to nearest, ties to even
@@ -335,6 +334,7 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
 
     // STEP 8: check for underflows
     if (ro_exponent == 0) {
+      printf("Exponent not within normalized range.\n");
       if (inexact.read()) {
         // I believe for AddSub, this can never be reached
         underflow.write(true);
