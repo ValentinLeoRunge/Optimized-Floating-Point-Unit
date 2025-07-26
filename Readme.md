@@ -73,3 +73,13 @@ Um den Genauigkeitsvorteil des FMA Submoduls der FPU gegenüber einer sequenziel
 Die Implementierung der modularen FPU mit FMA ermöglichte uns, ein tiefes Verständnis von Fließkommazahl-Arithmetik und Darstellung in Computern zu erlangen. 
 Der Fokus auf Korrektheit und Modularität ermöglichen eine einfache Erweiterbarkeit, und eine hohe Nutzerfreundlichkeit.
 Zukünftige Erweiterungen könnten die Unterstützung von dedizierten Fließkomma-Registern beinhalten oder die FPU vollständig in den TinyRISC-Prozessor integrieren.
+
+**Literaturquellen**
+[1] Videos des GRA Kurses
+[2] Offizielle IEEE Dokumentation
+[3] Wikipedia Eintrag zu FMA: https://de.wikipedia.org/wiki/Fused_multiply-add
+[4] Video-Reihe zu Neuronalen Netzen von 3Blue1Brown: https://www.youtube.com/watch?v=aircAruvnKk
+[5] Wissenschaftliches Paper zu Floating Point Arithmetik: https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html
+[6] Zusammenfassung der  IEEE 754 Floating Point Representation, Cornell University (Tom Ferrin): https://www.cs.cornell.edu/~tomf/notes/cps104/floating
+[7] Blog-Post zu Floating Point Zahlen: http://jasperbekkers.nl/posts/floating-point/
+[8] Dissertation zu "Floating-Point Fused Multiply-Add Architectures": https://repositories.lib.utexas.edu/server/api/core/bitstreams/5ac02400-450f-4975-912b-046051ebd0b2/content
