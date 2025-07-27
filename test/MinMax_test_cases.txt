@@ -1,10 +1,8 @@
 // MinMax test cases
 
-//base cases Min
+//base cases MinMax
 13, 1.0, 2.0
 13, 10.0, 1.0
-
-//base cases Max
 14, 1.0, 2.0
 14, 10.0, 1.0
 
@@ -48,4 +46,29 @@ op, r1, r2,  r3
 //equal operands non zero
 13, 3.0, 3.0
 14, 3.0, 3.
+
+//NaN and zero
+13, 0, NaN
+14, 0, NaN
+
+//both infinity
+13, inf, inf
+13, -inf, -inf
+14, inf, inf
+14, -inf, -inf
+
+//+inf and -inf
+13, inf, -inf
+14, inf, -inf
+
+//0 and inf
+13, 0, -inf
+14, 0, -inf
+13, 0, inf
+14, 0, inf
+
+//same sign, same exponent, different mantissa
+13, 8.5, 10.5
+14, 8.5, 10.5
+
 

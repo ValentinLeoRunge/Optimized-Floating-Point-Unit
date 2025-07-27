@@ -250,9 +250,14 @@ SC_MODULE(FPU_MINMAX_SUBMODULE)
           printf("Special case both numbers are equal.\n");
           if (isZero(a_bits))
           {
-            printf("Special case: both numbers are zero. \n");
+            printf("Special case: both numbers are zero.\n");
             zero.write(true);
           }
+          if(sign_a && sign_b) {
+            printf("Special case: both numbers are equal and negative.\n");
+            sign.write(true);
+          }
+           
           ro.write(a_bits);
         }
       }
