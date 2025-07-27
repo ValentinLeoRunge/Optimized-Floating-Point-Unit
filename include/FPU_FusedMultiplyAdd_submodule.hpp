@@ -443,6 +443,15 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     uint32_t ro_result =
         (ro_sign << 31) | (ro_exponent << size_mantissa) | (ro_mantissa_final);
 
+	if (ro_mantissa_final == 0 && ro_exponent == 0 && !inexact.read()) {
+      printf("Result was zero\n");
+	  zero.write(true);
+      ro.write(0);
+      done_event.notify();
+	  return;
+
+    } else {
+
     bool lsb = (ro_mantissa_final & 1) != 0;
     bool increment = false;
 
@@ -507,10 +516,7 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     uint32_t rounded_ro_result =
         (ro_sign << 31) | (ro_exponent << size_mantissa) | (ro_mantissa_final);
 
-    if (rounded_ro_result == 0) {
-      zero.write(true);
-      ro.write(0);
-    } else if (ro_exponent == 0 && ro_mantissa != 0) {
+    if (ro_exponent == 0 && ro_mantissa != 0) {
       underflow.write(true);
       inexact.write(true);
       ro.write(0);
@@ -532,6 +538,7 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     }
     done_event.notify();
   }
+}
 };
 
 #endif

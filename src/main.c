@@ -566,6 +566,7 @@ int sc_main(int argc, char *argv[]) {
     } else if (validity_check < 0) {
       printf("Line %d couldn't be parsed into Request array\n", line_counter);
       fclose(input_file);
+      free(requests);
       exit(EXIT_FAILURE);
     }
 
