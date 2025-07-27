@@ -65,10 +65,10 @@ Darüber hinaus findet FMA dort, wo große Datenmengen in SIMD-Strukturen (Singl
 - Signalverarbeitung: Audio-, Radar- oder Videotechnik
 
 Auch bei Matrix- oder Vektoroperationen ist FMA von Vorteil.
-Viele moderne GPUs nutzen FMA Recheneinheiten so intensiv, dass Addition und Multiplikation intern darüber abgebildet werden.
-Die breite Einsetzbarkeit und hohe Effizienz sind Gründe, weshalb FMA die rechnerische Grundlage für viele Hochleistungsanwendungen bildet.
+Heutige GPUs nutzen FMA Recheneinheiten so intensiv, dass Addition und Multiplikation intern darüber abgebildet werden.
+Aufgrund der breiten Einsetzbarkeit und hohen Effizienz, bildet FMA die rechnerische Grundlage vieler Hochleistungsanwendungen.
 Während es also viele auf Fließkommazahlen und FMA ausgelegte Strukturen gibt, verwenden nicht alle Anwendungen Fließkommazahlen, weshalb die Unterstützung dieser in vielen Prozessorarchitekturen aus Kostenersparnissgründen nur als optionale Floating-Point Erweiterung existiert.
-Analog zu Floating-Point-Erweiterungen in realen Prozessorarchitekturen wie Intel oder ARM, kann die FPU in die TinyRISC-CPU der Hausaufgaben integriert werden.
+Analog zu Floating-Point-Erweiterungen in realen Prozessorarchitekturen, kann die FPU in die TinyRISC-CPU der Hausaufgaben integriert werden.
 
 **Evaluation**
 
