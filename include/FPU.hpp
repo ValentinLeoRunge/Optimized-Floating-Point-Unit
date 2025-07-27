@@ -65,7 +65,7 @@ SC_MODULE(FPU) {
     mul = new FPU_MUL_SUBMODULE("mul", sizeExponent, sizeMantissa, roundMode);
     minMax = new FPU_MINMAX_SUBMODULE("minMax", sizeExponent, sizeMantissa);
 
-    printf("0x%08X.\n", getMax());
+    printf("%.20E.\n", getMax());
 
     // connect submodule signals
     addSub->r1(r1_sig);

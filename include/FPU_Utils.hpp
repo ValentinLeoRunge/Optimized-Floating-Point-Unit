@@ -1,6 +1,7 @@
 #ifndef FPU_UTILS_HPP
 #define FPU_UTILS_HPP
 
+#include <cmath>
 #include <cstdint>
 #include <systemc>
 
@@ -13,18 +14,17 @@ const uint SIGN_MASK = 0x80000000;
 
 // get max value
 double getMax(uint8_t sizeExponent, uint8_t sizeMantissa) {
-  int exponent = (1 << sizeExponent) - 2;
-  int bias = ((1 << (sizeExponent - 1)) - 1);
-
-  int effectiveExponent = exponent - bias;
-
-  double mantissa = 2.0 - std::pow(2.0, -sizeMantissa);
-  return std::ldexp(mantissa, effectiveExponent);
+  int bias = (1 << (sizeExponent - 1)) - 1;
+  int maxExponent = (1 << sizeExponent) - 2;
+  int effectiveExponent = maxExponent - bias;
+  double maxMantissa = 2.0 - std::pow(2.0, -sizeMantissa);
+  return std::ldexp(maxMantissa, effectiveExponent);
 }
 
 // get min value, subnormal
 double getMin(uint8_t sizeExponent, uint8_t sizeMantissa) {
-  return std::ldexp(1.0, -(1 << (sizeExponent - 1)) - sizeMantissa + 1);
+  int bias = (1 << (sizeExponent - 1)) - 1;
+  return std::ldexp(1.0, -(bias + sizeMantissa - 1));
 }
 
 // check if number is +/-0
@@ -58,7 +58,8 @@ uint32_t getPosInf(uint8_t sizeExponent, uint8_t sizeMantissa) {
   // IEEE 754 +inf: sign 0, exp all 1, mant all 0
   uint32_t exponent = (1 << sizeExponent) - 1;
   uint32_t sign = 0;
-  return ((sign << 31) | (exponent << (31 - sizeExponent)));
+  uint32_t mantissa = 0;
+  return ((sign << 31) | (exponent << (31 - sizeExponent)) | mantissa);
 }
 
 // get -INF
@@ -66,7 +67,8 @@ uint32_t getNegInf(uint8_t sizeExponent, uint8_t sizeMantissa) {
   // IEEE 754 -inf: sign 1, exp all 1, mant all 0
   uint32_t exponent = (1 << sizeExponent) - 1;
   uint32_t sign = 1;
-  return ((sign << 31) | (exponent << (31 - sizeExponent)));
+  uint32_t mantissa = 0;
+  return ((sign << 31) | (exponent << (31 - sizeExponent)) | mantissa);
 }
 
 // check if a number is +INF

@@ -4,9 +4,9 @@
 #include <errno.h>
 #include <getopt.h>
 #include <limits.h>
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
-#include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/types.h>
@@ -134,16 +134,16 @@ uint32_t float_to_32_bit_register(uint8_t size_exponent, uint8_t size_mantissa,
 
   // floats are already in IEEE 754, exponent and mantissa need to be adjusted
   if (size_exponent + size_mantissa > 31) {
-    fprintf(stderr,
-            "Error: Sign Bit (1) + Exponent Bits (%d) + Mantissa Bits (%d) must "
-            "not exceed 32 Bits.\n",
-            size_exponent, size_mantissa);
+    fprintf(
+        stderr,
+        "Error: Sign Bit (1) + Exponent Bits (%d) + Mantissa Bits (%d) must "
+        "not exceed 32 Bits.\n",
+        size_exponent, size_mantissa);
     exit(1);
   }
 
-  if (size_exponent <= 0 || size_mantissa <= 0) {
-    fprintf(stderr,
-            "Invalid Mantissa or Exponent length (has to be greater than 0)\n");
+  if (size_exponent <= 1 || size_mantissa <= 0) {
+    fprintf(stderr, "Invalid Mantissa or Exponent length.\n");
     exit(1);
   }
 
