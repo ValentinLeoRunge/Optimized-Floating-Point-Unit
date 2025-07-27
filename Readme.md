@@ -2,7 +2,7 @@
 Fließkommazahlen und deren Verarbeitung sind zentral für viele rechenintensive Anwendungen der heutigen IT-Infrastruktur. 
 Im Rahmen dieses Projekts wurde eine auf 32 Bit Register ausgelegte, modulare FPU mit integrierter Fused-Multiply-Add (FMA) Funktionalität als System-C Projekt entwickelt. 
 Der folgende Bericht beschreibt Aufbau und Funktionsweise der FPU, das verwendete Fließkommazahlenformat, die Einbindung in ein Rahmenprogramm, und die Stärken und Verwendbarkeit der FMA-Operation in praxisrelevanten Anwendungen.
-Abschließend erfolgt eine Evaluation der Genauigkeit FPU im Kontext neuronaler Netzwerke.
+Abschließend erfolgt eine Evaluation der FPU im Kontext neuronaler Netzwerke.
 
 **Fließkommazahlenformat: IEEE-754**
 
@@ -21,8 +21,8 @@ Die Handhabung von Sonderwerten wie Not-a-Number (NaN) und Infinity, sowie Rundu
 
 Die FPU unterstützt 6 Operationen: Addition, Subtraktion, Multiplikation, Min, Max, und FMA.
 Die Funktionalität der FPU ist in einem System-C Modul beschrieben, welches die Submodule "MinMax" (Takeru), "FMA" (Valentin), "Mul" und "AddSub" (Kai) einbindet. 
-Die Berechnungslogik der Submodule ist in entsprechenden HPP Dateien im include Ordner des Projekts definiert.
-Das übergeordnete FPU-Modul aktiviert über ein Enable-Signal das entsprechende Submodul, leitet Eingaben weiter und verarbeitet die Ergebnisse inklusive Statusflags (Kai). 
+Die Berechnungslogik der Submodule ist in HPP Dateien im include Ordner des Projekts definiert.
+Das FPU-Modul aktiviert per Enable-Signal das benötigte Submodul, leitet Eingaben weiter und verarbeitet die Ergebnisse inklusive Statusflags (Kai). 
 Diese sind "Sign", "Zero", "NaN", "Overflow", "Underflow" und "Inexact", und werden gemäß Aufgabenstellung gesetzt. 
 Zusätzlich gibt es Methoden zur Ermittlung von +/-Infinity, sowie der minimalen und maximalen darstellbaren Werte (Takeru).
 FMA berechnet in einem Taktzyklus, ohne Zwischenrundung, eine Multiplikation des zweiten und dritten Operanden, gefolgt von einer Addition des Produkts auf den ersten Operanden.
@@ -64,9 +64,11 @@ Die breite Einsetzbarkeit und hohe Effizienz sind Gründe, weshalb FMA die rechn
 Während es also viele auf Fließkommazahlen und FMA ausgelegte Strukturen gibt, verwenden nicht alle Anwendungen Fließkommazahlen, weshalb die Unterstützung dieser in vielen Prozessorarchitekturen aus Kostenersparnissgründen nur als optionale Floating-Point Erweiterung existiert.
 Die Implementierung der FPU folgt diesem Prinzip, analog zu Floating-Point-Erweiterungen in realen Prozessorarchitekturen wie Intel oder ARM, kann die FPU in die TinyRISC-CPU der Hausaufgaben integriert werden.
 
-**Evaluation der FPU**
+**Evaluation**
 
-Um den Genauigkeitsvorteil des FMA Submoduls der FPU gegenüber einer sequenziellen Ausführung von Multiplikation und Addition zu zeigen, wird in der Abschlusspräsentation gezeigt, wie oft in einem neuronalen Netz fälschlicherweise Neuronen, aufgrund von inexakten sequenziellen Berechnungen, geschaltet werden.
+Evaluiert wurde der Genauigkeitsvorteil des FMA Submoduls der FPU gegenüber MAD.
+Bei der Berechnung des Ausgabewertes eines simplen neuronalen Netzwerkes wurde einem geringer, aber bedeutungsvoller, Unterschied aufgezeigt.
+Dies kann man auf den Genauigketsvorteil von FMA zurückführen, was die Funktionsfähigkeit des Submoduls belegt.
 
 **Fazit**
 
@@ -75,6 +77,7 @@ Der Fokus auf Korrektheit und Modularität ermöglichen eine einfache Erweiterba
 Zukünftige Erweiterungen könnten die Unterstützung von dedizierten Fließkomma-Registern beinhalten oder die FPU vollständig in den TinyRISC-Prozessor integrieren.
 
 **Literaturquellen**
+
 [1] Videos des GRA Kurses
 [2] Offizielle IEEE Dokumentation: https://ieee.org
 [3] Wikipedia Eintrag zu FMA: https://de.wikipedia.org/wiki/Fused_multiply-add
@@ -83,3 +86,4 @@ Zukünftige Erweiterungen könnten die Unterstützung von dedizierten Fließkomm
 [6] Zusammenfassung der  IEEE 754 Floating Point Representation, Cornell University (Tom Ferrin): https://www.cs.cornell.edu/~tomf/notes/cps104/floating
 [7] Blog-Post zu Floating Point Zahlen: http://jasperbekkers.nl/posts/floating-point/
 [8] Dissertation zu "Floating-Point Fused Multiply-Add Architectures": https://repositories.lib.utexas.edu/server/api/core/bitstreams/5ac02400-450f-4975-912b-046051ebd0b2/content
+[9] Offizieller IEEE-754 (2019): https://ieeexplore.ieee.org/Xplore/home.jsp
