@@ -87,3 +87,4 @@ Zukünftige Erweiterungen könnten die Unterstützung von dedizierten Fließkomm
 [7] Blog-Post zu Floating Point Zahlen: http://jasperbekkers.nl/posts/floating-point/
 [8] Dissertation zu "Floating-Point Fused Multiply-Add Architectures": https://repositories.lib.utexas.edu/server/api/core/bitstreams/5ac02400-450f-4975-912b-046051ebd0b2/content
 [9] Offizieller IEEE-754 (2019): https://ieeexplore.ieee.org/Xplore/home.jsp
+[10] Wörter gezählt mit: https://wordcounter.net/ (793)
