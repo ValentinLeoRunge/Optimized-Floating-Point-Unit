@@ -86,18 +86,19 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     uint32_t a_mantissa = a & mantissa_mask;
     uint32_t b_mantissa = b & mantissa_mask;
 
-    // change sign of second operand for subtraction
-    if (opcode == "1001") {
-      printf("Changed operand 0x%08X sign from %u to %u.\n", b, b_sign,
-             b_sign ^ 1);
-      b_sign ^= 1;
-    }
-
     // handle special addition cases:
     // INF + (-INF) = NAN
     // any other operation with INF is INF
     // any other operation with -INF is -INF
     // NAN + x = NAN
+
+    // change sign of second operand for subtraction
+    if (opcode == "1001") {
+      printf("Changed operand 0x%08X sign from %u to %u.\n", b, b_sign,
+             b_sign ^ 1);
+      b_sign ^= 1;
+      b ^= (b_sign << 31);
+    }
 
     // positive infinity plus negative infinity is NAN
     if ((isPosInf(a, size_exponent, size_mantissa) &&
