@@ -516,6 +516,7 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     uint32_t rounded_ro_result =
         (ro_sign << 31) | ((ro_exponent & exponent_mask) << (31-size_exponent)) | (ro_mantissa_final & mantissa_mask);
 
+
     if (ro_exponent == 0 && ro_mantissa != 0) {
       underflow.write(true);
       inexact.write(true);
