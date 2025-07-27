@@ -288,6 +288,7 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
     // STEP 8: check for overflow
     if (ro_biased_exponent >= exponent_mask) {
       printf("An overflow occured.\n");
+      inexact.write(true);
       overflow.write(true);
       if (ro_sign) {
         ro.write(getNegInf(size_exponent, size_mantissa));
