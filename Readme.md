@@ -10,7 +10,7 @@ Der etablierte IEEE-754 Standard definiert die Darstellung und Verarbeitung von 
 Eine Fließkommazahl besteht hier aus Vorzeichen, Exponent und Mantisse. Ein Bias ermöglicht die Darstellung von negativen Exponenten.
 
 ```
-(-1)^{\test{Sign}} \times (1, \text{Mantissenbits}) \times 2^{\text{Exponent} - {Bias}}
+(-1)^Sign * (1,Mantissenbits) * 2^(Exponent - Bias)
 
 ```
 Verglichen mit Festkommazahlen lassen sich weitaus größere und kleinere Werte platzsparend abbilden.
@@ -18,8 +18,8 @@ Die FPU erlaubt Einstellungen für Exponenten- und Mantissenlänge. Standardmä�
 Die Anzahl der Exponentenbits bestimmt den darstellbaren Wertebereich, die der Mantissenbits die Genauigkeit bezogen auf Nachkommastellen.
 Minimal- und Maximalwerte sind somit von diesen abhängig:
 ```
-Maximalwert = \left(2 - 2^{-\text{Mantissenbits}}\right) \times 2^{\text{Bias}}
-Minimalwert_subnormal = 2^{-(\text{Bias} + \text{Mantissenbits}-1)}
+Maximalwert = (2 - 2^-(Mantissenbits)) * 2^Bias
+Minimalwert_subnormal = 2^-(Bias + Mantissenbits - 1)
 ```
 Die Handhabung von Sonderwerten wie Not-a-Number (NaN) und Infinity, sowie Rundungsmodi und Status-Flags ist auch definiert.
 
