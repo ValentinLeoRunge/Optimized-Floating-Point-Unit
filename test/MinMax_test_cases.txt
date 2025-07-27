@@ -1,0 +1,37 @@
+// MinMax test cases
+
+//base cases Min
+13, 1.0, 2.0
+13, 10.0, 1.0
+
+//base cases Max
+14, 1.0, 2.0
+14, 10.0, 1.0
+
+//one input negative
+13, -1.0, 2.0
+13, 10.0, -1.0
+14, -1.0, 2.0
+14, 10.0, -1.0
+
+//both inputs negative
+13, -1.0, -2.0
+14, -1.0, -2.0
+
+//both inputs NaN
+13, nan, nan
+14, nan, nan
+
+//one input nan
+13, nan, 1.0
+14, nan, 1.0
+
+//Min: smaller number is 0
+13, 0, 1.0
+
+//Max: bigger number is 0
+14, 0, -1.0
+
+//decimals
+13, 0.5, 0.7
+14, 0.5, 0.7

@@ -137,6 +137,7 @@ SC_MODULE(FPU_MINMAX_SUBMODULE)
         }
       }
       else
+
       {
 
         if (isMax)
@@ -172,24 +173,35 @@ SC_MODULE(FPU_MINMAX_SUBMODULE)
       {
         if (sign_a)
         {
+          sign.write(true);
           if (isMax)
           {
-            ro.write((a_exponent < b_exponent) ? a_exponent : b_exponent);
+            ro.write((a_exponent < b_exponent) ? a_bits : b_bits);
           }
           else
           {
-            ro.write((a_exponent < b_exponent) ? a_exponent : b_exponent);
+            ro.write((a_exponent > b_exponent) ? a_bits : b_bits);
           }
         }
         else
         {
           if (isMax)
           {
-            ro.write((a_exponent > b_exponent) ? a_exponent : b_exponent);
+            ro.write((a_exponent > b_exponent) ? a_bits : b_bits);
           }
-          else
+          else //result potentially zero
           {
-            ro.write((a_exponent > b_exponent) ? a_exponent : b_exponent);
+            if(a_exponent < b_exponent) {
+              if(isZero(a_bits)) {
+                zero.write(true);
+              }
+              ro.write(a_bits);
+            } else {
+              if(isZero(b_bits)) {
+                zero.write(true);
+              }
+              ro.write(b_bits);
+            }
           }
         }
       }
@@ -203,24 +215,25 @@ SC_MODULE(FPU_MINMAX_SUBMODULE)
         {
           if (sign_a)
           {
+            sign.write(true);
             if (isMax)
             {
-              ro.write((a_mantissa < b_mantissa) ? a_mantissa : b_mantissa);
+              ro.write((a_mantissa < b_mantissa) ? a_bits : b_bits);
             }
             else
             {
-              ro.write((a_mantissa > b_mantissa) ? a_mantissa : b_mantissa);
+              ro.write((a_mantissa > b_mantissa) ? a_bits : b_bits);
             }
           }
           else
           {
             if (isMax)
             {
-              ro.write((a_mantissa > b_mantissa) ? a_mantissa : b_mantissa);
+              ro.write((a_mantissa > b_mantissa) ? a_bits : b_bits);
             }
             else
             {
-              ro.write((a_mantissa < b_mantissa) ? a_mantissa : b_mantissa);
+              ro.write((a_mantissa < b_mantissa) ? a_bits : b_bits);
             }
           }
         }
