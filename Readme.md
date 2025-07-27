@@ -1,7 +1,7 @@
 # Team T064 Projektbericht: Floating-Point Unit (FPU) mit FMA
 Fließkommazahlen und deren Verarbeitung sind zentral für viele rechenintensive Anwendungen der heutigen IT-Infrastruktur.
-Im Rahmen dieses Projekts wurde eine auf 32 Bit Register ausgelegte, modulare FPU mit integrierter Fused-Multiply-Add (FMA) Funktionalität als System-C Projekt entwickelt.
-Der folgende Bericht beschreibt Aufbau und Funktionsweise der FPU, das verwendete Fließkommazahlenformat, die Einbindung in ein Rahmenprogramm, und die Stärken und Verwendbarkeit der FMA-Operation in praxisrelevanten Anwendungen.
+Im Rahmen dieses Projekts wurde eine modulare FPU für 32 Bit Register mit integrierter Fused-Multiply-Add (FMA) Funktionalität als System-C Projekt entwickelt.
+Dieser Bericht beschreibt Aufbau und Funktionsweise der FPU, das verwendete Fließkommazahlenformat, die Einbindung in ein Rahmenprogramm, sowie die Stärken und Verwendbarkeit der FMA-Operation in praxisrelevanten Anwendungen.
 Abschließend erfolgt eine Evaluation der FPU im Kontext neuronaler Netzwerke.
 
 **Fließkommazahlenformat: IEEE-754**
@@ -10,17 +10,17 @@ Der etablierte IEEE-754 Standard definiert die Darstellung und Verarbeitung von 
 Eine Fließkommazahl besteht hier aus Vorzeichen, Exponent und Mantisse. Ein Bias ermöglicht die Darstellung von negativen Exponenten.
 
 ```
-(-1)^Sign * (1,Mantissenbits) * 2^(Exponent-Bias)
+(-1)^{\test{Sign}} \times (1, \text{Mantissenbits}) \times 2^{\text{Exponent} - {Bias}}
+
 ```
-Verglichen mit Festkommazahlen lassen sich weitaus größere und kleinere Werte platzsparend abbilden, allerdings zu Teil nur genähert.
-Die FPU erlaubt variable Einstellungen für Exponenten- und Mantissenlänge. Standardmäßig werden, entsprechend IEEE-754 Single Precision, 8 Exponenten- und 23 Mantissenbits verwendet.
+Verglichen mit Festkommazahlen lassen sich weitaus größere und kleinere Werte platzsparend abbilden.
+Die FPU erlaubt Einstellungen für Exponenten- und Mantissenlänge. Standardmäßig werden, entsprechend IEEE-754 Single Precision, 8 Exponenten- und 23 Mantissenbits verwendet.
 Die Anzahl der Exponentenbits bestimmt den darstellbaren Wertebereich, die der Mantissenbits die Genauigkeit bezogen auf Nachkommastellen.
 Minimal- und Maximalwerte sind somit von diesen abhängig:
 ```
-Maximalwert = (2 - 2^-(Mantissenbits)) * 2^Bias
-Minimalwert_subnormal = 2^-(Bias+Mantissenbits-1)
+Maximalwert = \left(2 - 2^{-\text{Mantissenbits}}\right) \times 2^{\text{Bias}}
+Minimalwert_subnormal = 2^{-(\text{Bias} + \text{Mantissenbits}-1)}
 ```
-Der Bias erlaubt die Darstellung negativer Exponenten.
 Die Handhabung von Sonderwerten wie Not-a-Number (NaN) und Infinity, sowie Rundungsmodi und Status-Flags ist auch definiert.
 
 **FPU Implementierung**
@@ -32,9 +32,9 @@ Das FPU-Modul aktiviert per Enable-Signal das benötigte Submodul, leitet Eingab
 Diese sind "Sign", "Zero", "NaN", "Overflow", "Underflow" und "Inexact", und werden gemäß Aufgabenstellung gesetzt.
 Zusätzlich gibt es Methoden zur Ermittlung von +/-Infinity, sowie der minimalen und maximalen darstellbaren Werte (Takeru).
 FMA berechnet in einem Taktzyklus, ohne Zwischenrundung, eine Multiplikation des zweiten und dritten Operanden, gefolgt von einer Addition des Produkts auf den ersten Operanden.
-Die FMA-Multiplikation unterscheidet sich von der Normalen, da das Produkt nicht auf die Datenbreite der Operanden gekürzt wird, sondern in größerer Datenbreite für die Addition weiterverwendet wird.
+Die FMA-Multiplikation unterscheidet sich von der normalen, da das Produkt nicht auf die Datenbreite der Operanden gekürzt wird, sondern in größerer Datenbreite für die Addition weiterverwendet wird.
 Erst nach der Addition wird die Summe auf die entsprechende Operandengröße angepasst und gerundet, was eine Verringerung von Genauigkeitsfehlern bewirkt.
-Neben des Ersparnisses zusätzlicher Read-Write Operationen ist dies, verglichen mit sequenzieller Multiplikation und Addition, ein Vorteil von FMA.
+Neben des Ersparnisses zusätzlicher Read-Write Operationen ist dies, verglichen mit sequenzieller Multiplikation und Addition, der Vorteil von FMA.
 
 **Rahmenprogramm**
 
@@ -55,7 +55,7 @@ Die, während der Ausführung gesetzten Statusflags, werden in einem Result Stru
 Wie bereits beschrieben, verbessert FMA sowhol Berechnungsgenauigkeit als auch Ausführungsgeschwindigkeit.
 Besonders nützlich ist es beim Berechnen von Neuronwerten in neuronalen Netzen, wo typische Berechnungen einem Schema folgen, welches einer FMA Operation entspricht:
 ```
-linear_activation_output = weight_i * input_i + accumulator
+linear_activation_output = weight_i \times input_i + accumulator
 ```
 Dies macht FMA in Bereichen der Künstlichen Intelligenz unverzichtbar.
 Darüber hinaus findet FMA dort, wo große Datenmengen in SIMD-Strukturen (Single-Instruction, Multiple-Data) bearbeitet werden, Verwendung:
@@ -84,15 +84,15 @@ Zukünftige Erweiterungen könnten die Unterstützung von dedizierten Fließkomm
 
 **Literaturquellen**
 
-[1] Videos des GRA Kurses
-[2] Offizielle IEEE Dokumentation: https://ieee.org
-[3] Wikipedia Eintrag zu FMA: https://de.wikipedia.org/wiki/Fused_multiply-add
-[4] Video-Reihe zu Neuronalen Netzen von 3Blue1Brown: https://www.youtube.com/watch?v=aircAruvnKk
-[5] Wissenschaftliches Paper zu Floating Point Arithmetik: https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html
-[6] Zusammenfassung der  IEEE 754 Floating Point Representation, Cornell University (Tom Ferrin): https://www.cs.cornell.edu/~tomf/notes/cps104/floating
-[7] Blog-Post zu Floating Point Zahlen: http://jasperbekkers.nl/posts/floating-point/
-[8] Dissertation zu "Floating-Point Fused Multiply-Add Architectures": https://repositories.lib.utexas.edu/server/api/core/bitstreams/5ac02400-450f-4975-912b-046051ebd0b2/content
-[9] Offizieller IEEE-754 (2019): https://ieeexplore.ieee.org/Xplore/home.jsp
-[10] Wörter gezählt mit: https://wordcounter.net/ (793)
-[11] IEEE-754 Floating Point Konvertierer: https://www.h-schmidt.net/FloatConverter/IEEE754.html
-[12] IEEE-754 FLoating Point Rechner: https://weitz.de/ieee/
+[1] Videos des GRA Kurses<br>
+[2] Offizielle IEEE Dokumentation: https://ieee.org<br>
+[3] Wikipedia Eintrag zu FMA: https://de.wikipedia.org/wiki/Fused_multiply-add<br>
+[4] Video-Reihe zu Neuronalen Netzen von 3Blue1Brown: https://www.youtube.com/watch?v=aircAruvnKk<br>
+[5] Wissenschaftliches Paper zu Floating Point Arithmetik: https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html<br>
+[6] Zusammenfassung der  IEEE 754 Floating Point Representation, Cornell University (Tom Ferrin): https://www.cs.cornell.edu/~tomf/notes/cps104/floating<br>
+[7] Blog-Post zu Floating Point Zahlen: http://jasperbekkers.nl/posts/floating-point/<br>
+[8] Dissertation zu "Floating-Point Fused Multiply-Add Architectures": https://repositories.lib.utexas.edu/server/api/core/bitstreams/5ac02400-450f-4975-912b-046051ebd0b2/<br>
+[9] Offizieller IEEE-754 (2019): https://ieeexplore.ieee.org/Xplore/home.jsp<br>
+[10] Wörter gezählt mit: https://wordcounter.net/ (793)<br>
+[11] IEEE-754 Floating Point Konvertierer: https://www.h-schmidt.net/FloatConverter/IEEE754.html<br>
+[12] IEEE-754 FLoating Point Rechner: https://weitz.de/ieee/<br>
