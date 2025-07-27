@@ -24,7 +24,6 @@ CXXFLAGS := -std=c++14  -I$(SCPATH)/include -L$(SCPATH)/lib -lsystemc -lm
 # CONFIGURATION END
 # ---------------------------------------
 
-
 # Determine if clang or gcc is available
 CXX := $(shell command -v g++ || command -v clang++)
 ifeq ($(strip $(CXX)),)
