@@ -53,9 +53,9 @@ Die, während der Ausführung gesetzten Statusflags, werden in einem Result Stru
 **Literaturrecherche: FMA**
 
 Wie bereits beschrieben, verbessert FMA sowhol Berechnungsgenauigkeit als auch Ausführungsgeschwindigkeit.
-Besonders nützlich ist es beim Berechnen von Neuronwerten in neuronalen Netzen, wo typische Berechnungen einem Schema folgen, welches einer FMA Operation entspricht:
+Besonders nützlich ist es beim Berechnen von Neuronwerten in neuronalen Netzen, wo Berechnungen einem Schema folgen, welches einer FMA Operation entspricht:
 ```
-linear_activation_output = weight_i \times input_i + accumulator
+linear_activation_output = weight_i * input_i + accumulator
 ```
 Dies macht FMA in Bereichen der Künstlichen Intelligenz unverzichtbar.
 Darüber hinaus findet FMA dort, wo große Datenmengen in SIMD-Strukturen (Single-Instruction, Multiple-Data) bearbeitet werden, Verwendung:
