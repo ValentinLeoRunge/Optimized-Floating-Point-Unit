@@ -52,7 +52,7 @@ Die, während der Ausführung gesetzten Statusflags, werden in einem Result Stru
 
 **Literaturrecherche: FMA**
 
-Wie bereits beschrieben, verbessert FMA sowhol Berechnungsgenauigkeit als auch Ausführungsgeschwindigkeit.
+Das FMA verbessert sowhol Berechnungsgenauigkeit als auch Ausführungsgeschwindigkeit.
 Besonders nützlich ist es beim Berechnen von Neuronwerten in neuronalen Netzen, wo Berechnungen einem Schema folgen, welches einer FMA Operation entspricht:
 ```
 linear_activation_output = weight_i * input_i + accumulator
@@ -67,7 +67,7 @@ Darüber hinaus findet FMA dort, wo große Datenmengen in SIMD-Strukturen (Singl
 Auch bei Matrix- oder Vektoroperationen ist FMA von Vorteil.
 Heutige GPUs nutzen FMA Recheneinheiten so intensiv, dass Addition und Multiplikation intern darüber abgebildet werden.
 Aufgrund der breiten Einsetzbarkeit und hohen Effizienz, bildet FMA die rechnerische Grundlage vieler Hochleistungsanwendungen.
-Während es also viele auf Fließkommazahlen und FMA ausgelegte Strukturen gibt, verwenden nicht alle Anwendungen Fließkommazahlen, weshalb die Unterstützung dieser in vielen Prozessorarchitekturen aus Kostenersparnissgründen nur als optionale Floating-Point Erweiterung existiert.
+Während es viele auf Fließkommazahlen und FMA ausgelegte Strukturen gibt, verwenden nicht alle Anwendungen Fließkommazahlen, weshalb die Unterstützung dieser in vielen Prozessorarchitekturen aus Kostenersparnissgründen nur als optionale Floating-Point Erweiterung existiert.
 Analog zu Floating-Point-Erweiterungen in realen Prozessorarchitekturen, kann die FPU in die TinyRISC-CPU der Hausaufgaben integriert werden.
 
 **Evaluation**
@@ -93,6 +93,6 @@ Zukünftige Erweiterungen könnten die Unterstützung von dedizierten Fließkomm
 [7] Blog-Post zu Floating Point Zahlen: http://jasperbekkers.nl/posts/floating-point/<br>
 [8] Dissertation zu "Floating-Point Fused Multiply-Add Architectures": https://repositories.lib.utexas.edu/server/api/core/bitstreams/5ac02400-450f-4975-912b-046051ebd0b2/<br>
 [9] Offizieller IEEE-754 (2019): https://ieeexplore.ieee.org/Xplore/home.jsp<br>
-[10] Wörter gezählt mit: https://wordcounter.net/ (793)<br>
+[10] Wörter gezählt mit: https://wordcounter.net/ (799)<br>
 [11] IEEE-754 Floating Point Konvertierer: https://www.h-schmidt.net/FloatConverter/IEEE754.html<br>
 [12] IEEE-754 FLoating Point Rechner: https://weitz.de/ieee/<br>
