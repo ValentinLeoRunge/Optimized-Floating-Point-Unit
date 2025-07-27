@@ -40,7 +40,7 @@ SC_MODULE(FPU_MINMAX_SUBMODULE)
         size_mantissa(size_mantissa)
   {
     SC_METHOD(update);
-    sensitive << enable << r1 << r2;
+    sensitive << enable << r1 << r2 << op;
     dont_initialize();
   }
 
@@ -168,6 +168,10 @@ SC_MODULE(FPU_MINMAX_SUBMODULE)
       // extract exponents
       uint32_t a_exponent = (a_bits >> (31 - size_exponent)) & exponent_mask;
       uint32_t b_exponent = (b_bits >> (31 - size_exponent)) & exponent_mask;
+      //debug
+      //printf("%d\n", a_exponent);
+      //printf("%d\n", b_exponent);
+
 
       if (a_exponent != b_exponent)
       {
@@ -243,6 +247,7 @@ SC_MODULE(FPU_MINMAX_SUBMODULE)
           if (isZero(a_bits))
           {
             printf("Special case: both numbers are zero. \n");
+            zero.write(true);
           }
           ro.write(a_bits);
         }

@@ -76,7 +76,7 @@ Zukünftige Erweiterungen könnten die Unterstützung von dedizierten Fließkomm
 
 **Literaturquellen**
 [1] Videos des GRA Kurses
-[2] Offizielle IEEE Dokumentation
+[2] Offizielle IEEE Dokumentation: https://ieee.org
 [3] Wikipedia Eintrag zu FMA: https://de.wikipedia.org/wiki/Fused_multiply-add
 [4] Video-Reihe zu Neuronalen Netzen von 3Blue1Brown: https://www.youtube.com/watch?v=aircAruvnKk
 [5] Wissenschaftliches Paper zu Floating Point Arithmetik: https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html

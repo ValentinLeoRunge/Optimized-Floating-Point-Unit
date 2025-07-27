@@ -218,6 +218,8 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
       }
     }
 
+    sign.write(ro_sign);
+
     printf("Raw result mantissa after calculation is 0x%08X.\n",
            ro_mantissa_raw);
 
@@ -321,10 +323,10 @@ SC_MODULE(FPU_ADDSUB_SUBMODULE) {
     // STEP 7: check for overflow
     if (ro_exponent >= exponent_mask) {
       printf("An overflow occured.\n");
+      inexact.write(true);
       overflow.write(true);
       if (ro_sign) {
         ro.write(getNegInf(size_exponent, size_mantissa));
-        sign.write(true);
       } else {
         ro.write(getPosInf(size_exponent, size_mantissa));
       }
