@@ -40,18 +40,18 @@ Hier sieht man ein Nutzungsbeispiel des Programms:
 ```
 Angabe des Eingabedateipfades als Kommandozeilenparameter ist Voraussetzung, weitere Optionen sind Rundungsmodus, Simulationszyklenanzahl, Bitlängen von Exponent und Mantissa, und der Tracefilepfad (Valentin).
 Die Eingabedatei akzeptiert hexadezimale, dezimale, oder Fließkommadarstellungen der Operanden, jeweils mit vorgestelltem Operationscode.
-Nach dem Einlesen der Eingabedatei in eine entsprechende Liste von Request structs, wird diese der run_simulation() Methode zum Bearbeiten übergeben (Takeru/Kai). 
-Die Requests werden dann in der Simulationsmethode sequenziell durch das FPU-Modul abgearbeitet.
-Die während der Ausführung gesetzten Statusflags werden in einem Result struct mitgezählt, welcher nach Ende der Simulation auf der Kommandozeile angezeigt wird (Kai).
+Nach dem Einlesen der Eingabedatei in eine entsprechende Liste von Request Structs, wird diese der run_simulation() Methode zum Bearbeiten übergeben (Takeru/Kai). 
+Daraufhin werden die Requests in der Simulationsmethode sequenziell durch das FPU-Modul abgearbeitet.
+Die, während der Ausführung gesetzten Statusflags, werden in einem Result Struct mitgezählt, welcher nach der Simulation auf der Kommandozeile angezeigt wird (Kai).
 
 **Literaturrecherche: FMA**
 
 Wie bereits beschrieben, verbessert FMA sowhol Berechnungsgenauigkeit als auch Ausführungsgeschwindigkeit. 
-Besonders nützlich ist sie beim Berechnen von Neuronwerten in neuronalen Netzen, wo typische Berechnungen einem Schema folgen, welches ersichtlich einer FMA Operation entspricht: 
+Besonders nützlich ist es beim Berechnen von Neuronwerten in neuronalen Netzen, wo typische Berechnungen einem Schema folgen, welches einer FMA Operation entspricht: 
 ```
 Neuron_Output = Bias + (Weight * Input_Signal) 
 ```
-Diese Entsprechung macht FMA in Bereichen der Künstlichen Intelligenz heutzutage unverzichtbar.
+Dies macht FMA in Bereichen der Künstlichen Intelligenz unverzichtbar.
 Darüber hinaus findet FMA dort, wo große Datenmengen in SIMD-Strukturen (Single-Instruction, Multiple-Data) bearbeitet werden, Verwendung:
 
 - Grafikprozessoren: Bildverarbeitung, Computervision, 3D-Rendering 
@@ -59,20 +59,20 @@ Darüber hinaus findet FMA dort, wo große Datenmengen in SIMD-Strukturen (Singl
 - Signalverarbeitung: Audio-, Radar- oder Videotechnik
 
 Auch bei Matrix- oder Vektoroperationen ist FMA von Vorteil.
-Viele moderne GPUs nutzen FMA Recheneinheiten so intensiv, dass einfache Addition und Multiplikation intern darüber abgebildet werden.
+Viele moderne GPUs nutzen FMA Recheneinheiten so intensiv, dass Addition und Multiplikation intern darüber abgebildet werden.
 Die breite Einsetzbarkeit und hohe Effizienz sind Gründe, weshalb FMA die rechnerische Grundlage für viele Hochleistungsanwendungen bildet.
 Während es also viele auf Fließkommazahlen und FMA ausgelegte Strukturen gibt, verwenden nicht alle Anwendungen Fließkommazahlen, weshalb die Unterstützung dieser in vielen Prozessorarchitekturen aus Kostenersparnissgründen nur als optionale Floating-Point Erweiterung existiert.
-Die Implementierung der FPU folgt diesem Prinzip, analog zu Floating-Point-Erweiterungen in realen Prozessorarchitekturen wie Intel oder ARM, kann die FPU in die TinyRISC-CPU der Hausaufgaben integriert werden.
+Analog zu Floating-Point-Erweiterungen in realen Prozessorarchitekturen wie Intel oder ARM, kann die FPU in die TinyRISC-CPU der Hausaufgaben integriert werden.
 
 **Evaluation**
 
 Evaluiert wurde der Genauigkeitsvorteil des FMA Submoduls der FPU gegenüber MAD.
-Bei der Berechnung des Ausgabewertes eines simplen neuronalen Netzwerkes wurde einem geringer, aber bedeutungsvoller, Unterschied aufgezeigt.
-Dies kann man auf den Genauigketsvorteil von FMA zurückführen, was die Funktionsfähigkeit des Submoduls belegt.
+Bei der Berechnung des Ausgabewertes eines simplen neuronalen Netzwerkes wurde eine bedeutungsvolle Differenz aufgezeigt.
+Dies kann auf den Genauigkeitsvorteil von FMA zurückgeführt werden, was die Funktionsfähigkeit des Submoduls belegt.
 
 **Fazit**
 
-Die Implementierung der modularen FPU mit FMA ermöglichte uns, ein tiefes Verständnis von Fließkommazahl-Arithmetik und Darstellung in Computern zu erlangen. 
+Die Implementierung der modularen FPU mit FMA erbrachte uns ein tiefes Verständnis von Fließkommazahl-Arithmetik und -Darstellung in Computern. 
 Der Fokus auf Korrektheit und Modularität ermöglichen eine einfache Erweiterbarkeit, und eine hohe Nutzerfreundlichkeit.
 Zukünftige Erweiterungen könnten die Unterstützung von dedizierten Fließkomma-Registern beinhalten oder die FPU vollständig in den TinyRISC-Prozessor integrieren.
 
