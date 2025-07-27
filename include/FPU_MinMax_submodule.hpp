@@ -168,10 +168,9 @@ SC_MODULE(FPU_MINMAX_SUBMODULE)
       // extract exponents
       uint32_t a_exponent = (a_bits >> (31 - size_exponent)) & exponent_mask;
       uint32_t b_exponent = (b_bits >> (31 - size_exponent)) & exponent_mask;
-      //debug
-      //printf("%d\n", a_exponent);
-      //printf("%d\n", b_exponent);
-
+      // debug
+      // printf("%d\n", a_exponent);
+      // printf("%d\n", b_exponent);
 
       if (a_exponent != b_exponent)
       {
@@ -193,15 +192,20 @@ SC_MODULE(FPU_MINMAX_SUBMODULE)
           {
             ro.write((a_exponent > b_exponent) ? a_bits : b_bits);
           }
-          else //result potentially zero
+          else // result potentially zero
           {
-            if(a_exponent < b_exponent) {
-              if(isZero(a_bits)) {
+            if (a_exponent < b_exponent)
+            {
+              if (isZero(a_bits))
+              {
                 zero.write(true);
               }
               ro.write(a_bits);
-            } else {
-              if(isZero(b_bits)) {
+            }
+            else
+            {
+              if (isZero(b_bits))
+              {
                 zero.write(true);
               }
               ro.write(b_bits);

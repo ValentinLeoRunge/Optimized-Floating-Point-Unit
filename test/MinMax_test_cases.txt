@@ -47,4 +47,5 @@ op, r1, r2,  r3
 
 //equal operands non zero
 13, 3.0, 3.0
-14, 3.0, 3.0
+14, 3.0, 3.
+
