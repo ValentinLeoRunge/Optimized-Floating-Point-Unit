@@ -9,9 +9,12 @@ $ 10, 1.0, 0.0 - zero
 // Rounding
 // Denormalized values
 $ 10, 0x00400000, 1.0 - multiplication of subnormal and normal
-! 10, 0x00400000, 0x00400000 - multiplication of two subnormals
+$ 10, 0x00400000, 0.5 - multiplication of subnormal and normal
+$ 10, 0x00400000, 0x00400000 - multiplication of two subnormals
+$ 10, 0x1e000000, 0x1e000000 - multiplication of two small normals results in subnormal
 
 // Flagging
 $ 10, 0x7F400000, 0x7F400000 - overflow to +inf
 $ 10, 0xff400000, 0x7f400000 - overflow to -inf
 $ 10, 3.0000002, 3.0000002 - inexact
+$ 10, 0x00400000, 0x00400000 - underflow and inexact
