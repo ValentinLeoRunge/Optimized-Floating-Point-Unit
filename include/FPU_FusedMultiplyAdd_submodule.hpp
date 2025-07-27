@@ -119,8 +119,8 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
       // extract components
       uint32_t c_sign = (c_bits >> 31) & 1;
       uint32_t b_sign = (b_bits >> 31) & 1;
-      uint32_t c_exponent = (c_bits >> size_mantissa) & exponent_mask;
-      uint32_t b_exponent = (b_bits >> size_mantissa) & exponent_mask;
+      uint32_t c_exponent = (c_bits >> (31-size_exponent)) & exponent_mask;
+      uint32_t b_exponent = (b_bits >> (31-size_exponent)) & exponent_mask;
       uint64_t c_mantissa = c_bits & mantissa_mask;
       uint64_t b_mantissa = b_bits & mantissa_mask;
 
@@ -242,10 +242,10 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     uint32_t a_exponent = (a_bits << 1);
     a_exponent >>= (size_mantissa + 1);
 
-    // a_mantissa
-    uint32_t a_mantissa = (a_bits << (size_exponent + 1));
-    a_mantissa >>= (size_exponent + 1);
+	a_exponent = (a_bits >> (31-size_exponent)) & exponent_mask;
 
+    // a_mantissa
+    uint32_t a_mantissa = a_bits & mantissa_mask;
     // a_mantissa with leading 1
     uint64_t a_mantissa_explicit = 0;
     if (a_exponent != 0) {
@@ -514,7 +514,7 @@ SC_MODULE(FPU_FUSEDMULTIPLYADD_SUBMODULE) {
     printf("mant as dec: %u\n", ro_mantissa_final);
 
     uint32_t rounded_ro_result =
-        (ro_sign << 31) | (ro_exponent << size_mantissa) | (ro_mantissa_final);
+        (ro_sign << 31) | ((ro_exponent & exponent_mask) << (31-size_exponent)) | (ro_mantissa_final & mantissa_mask);
 
     if (ro_exponent == 0 && ro_mantissa != 0) {
       underflow.write(true);
