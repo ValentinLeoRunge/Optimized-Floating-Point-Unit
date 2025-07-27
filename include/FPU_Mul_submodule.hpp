@@ -100,21 +100,13 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
 
     // STEP 1: calculate biased result exponent and determine sign
     int64_t ro_biased_exponent =
-        // (int64_t)(a_biased_exponent +
-        // (int64_t)(a_biased_exponent == 0 ? 1 : 0) +
-        // b_biased_exponent +
-        // (int64_t)(b_biased_exponent == 0 ? 1 : 0) - bias);
-        (int64_t)(a_biased_exponent + b_biased_exponent) - bias;
-    if (a_biased_exponent == 0) {
-      ro_biased_exponent++;
-    }
-    if (b_biased_exponent == 0) {
-      ro_biased_exponent++;
-    }
-
-    printf("Biased result exponent is %ld.\n", ro_biased_exponent);
+        (int64_t)(a_biased_exponent + b_biased_exponent) - bias +
+        (a_biased_exponent == 0) + (b_biased_exponent == 0);
     int64_t shift_exponent = ro_biased_exponent;
-    printf("Shift exponent is %ld.\n", shift_exponent);
+    printf("Raw exponent is %ld.\n", shift_exponent);
+
+    bool ro_sign = a_sign ^ b_sign;
+    sign.write(ro_sign);
 
     // STEP 2: make mantissas explicit
     uint32_t a_mantissa_explicit = (a_biased_exponent == 0)
@@ -124,22 +116,14 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
                                        ? b_mantissa
                                        : ((1ULL << size_mantissa) | b_mantissa);
 
-    bool round_bit = false;
-    bool sticky_bit = false;
-
-    uint8_t ro_sign = a_sign ^ b_sign;
-    sign.write(ro_sign);
-
-    printf("A mant: 0x%08X, B mant: 0x%08X.\n", a_mantissa_explicit,
-           b_mantissa_explicit);
-
     // STEP 3: calculate raw mantissa
     uint64_t ro_mantissa_raw =
         (uint64_t)a_mantissa_explicit * (uint64_t)b_mantissa_explicit;
-    printf("Raw result mantissa after calculation is 0x%08lX.\n",
-           ro_mantissa_raw);
+    printf("Raw result mantissa is 0x%08lX.\n", ro_mantissa_raw);
 
-    // STEP 4: shift raw mantissa and adjust exponent
+    // STEP 4: shift raw mantissa, adjust exponent and store rounding bits
+    bool round_bit = false;
+    bool sticky_bit = false;
     uint8_t overflow_bit_pos = 2 * size_mantissa + 1;
     uint8_t implicit_bit_pos = 2 * size_mantissa;
     if (ro_mantissa_raw & (1ULL << overflow_bit_pos)) {
@@ -165,24 +149,24 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
     // if exponent is 0, but implicit bit pos is 1
     if (ro_biased_exponent == 0 &&
         (ro_mantissa_raw & (1ULL << implicit_bit_pos))) {
-      printf("Subnormal mantissas overflowed to normal value.\n");
+      printf("Subnormal mantissas overflowed to normal value, result exponent "
+             "is now 1.\n");
       ro_biased_exponent = 1;
     }
 
     // if exponent is 1 and leading 1 isn't in implicit bit pos
     if (ro_biased_exponent == 1 &&
         (ro_mantissa_raw & (1ULL << implicit_bit_pos)) == 0) {
-      printf("Switching to subnormal.\n");
+      printf("Switching to subnormal, result exponent is now 0.\n");
       ro_biased_exponent = 0;
     }
 
-    printf("Final result exponent is %ld.\n", ro_biased_exponent);
-
-    // subnormal catch
+    // STEP 5: deal with zero and underflows
     if (ro_biased_exponent <= 0) {
-      printf("Subnormal result or zero detected.\n");
+      printf("Underflow or zero detected.\n");
+
+      // check for zero
       if (ro_mantissa_raw == 0) {
-        // check for zero
         zero.write(true);
         if (ro_sign) {
           ro.write(0x80000000);
@@ -192,9 +176,10 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
         done_event.notify();
         return;
       }
-      uint32_t shift = (uint32_t)(1 - shift_exponent);
 
-      printf("Shift is %u.\n", shift);
+      // calculate subnormal mantissa shift
+      uint32_t shift = (uint32_t)(1 - shift_exponent);
+      printf("Subnormal mantissa needs to be shifted by %u.\n", shift);
 
       if (shift >= overflow_bit_pos + 1) {
         printf("Result too small for subnormal representation.\n");
@@ -211,17 +196,24 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
         return;
       }
 
-      printf("Adjusting raw mantissa for gradual underflow.\n");
+      // update round bits for subnormal values
       uint64_t shift_mask = (1U << shift) - 1;
       sticky_bit = (ro_mantissa_raw & shift_mask) != 0;
       round_bit = (ro_mantissa_raw >> (shift - 1)) & 1;
-
       ro_mantissa_raw >>= shift;
-      printf("Raw mantissa is now 0x%08lX.\n", ro_mantissa_raw);
-    }
 
-    // STEP 5: extract result mantissa and adjust rounding bits
+      printf("Shifted subnormal mantissa for gradual underflow is 0x%08lX.\n",
+             ro_mantissa_raw);
+
+      // set result exponent to 0
+      ro_biased_exponent = 0;
+    }
+    printf("Result exponent is %ld.\n", ro_biased_exponent);
+
+    // STEP 6: extract result mantissa and adjust rounding bits
     uint32_t ro_mantissa = (ro_mantissa_raw >> size_mantissa) & mantissa_mask;
+
+    // only adjust rounding bits for normal values
     if (ro_biased_exponent >= 0) {
       if (size_mantissa > 1) {
         sticky_bit =
@@ -229,20 +221,16 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
             round_bit;
       }
       round_bit = ro_mantissa_raw & (1U << (size_mantissa - 1));
-    } else {
-      ro_biased_exponent = 0;
     }
-
     printf("Result mantissa is 0x%08X.\n", ro_mantissa);
 
-    // set inexact flag if any bits were shifted out of the raw result
-    // mantissa
+    // set inexact flag if any bits were shifted out of result mantissa
     if (round_bit || sticky_bit) {
-      printf("Extracting result mantissa lead to loss in precision.\n");
+      printf("Shifting result mantissa lead to loss in precision.\n");
       inexact.write(true);
     }
 
-    // STEP 6: round
+    // STEP 7: round
     bool lsb = (ro_mantissa & 1) != 0;
     bool increment = false;
     switch (round_mode) {
@@ -297,13 +285,12 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
       }
     }
 
-    // STEP 7: check for overflow
+    // STEP 8: check for overflow
     if (ro_biased_exponent >= exponent_mask) {
       printf("An overflow occured.\n");
       overflow.write(true);
       if (ro_sign) {
         ro.write(getNegInf(size_exponent, size_mantissa));
-        sign.write(true);
       } else {
         ro.write(getPosInf(size_exponent, size_mantissa));
       }
@@ -311,16 +298,11 @@ SC_MODULE(FPU_MUL_SUBMODULE) {
       return;
     }
 
-    // STEP 8: check for underflows
-    if (ro_biased_exponent == 0) {
-    }
-
     // STEP 9: compose result
     uint32_t ro_result =
         (ro_sign << 31) |
         ((ro_biased_exponent & exponent_mask) << (31 - size_exponent)) |
         (ro_mantissa & mantissa_mask);
-    sign.write(ro_sign);
     ro.write(ro_result);
     done_event.notify();
   }
